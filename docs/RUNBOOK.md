@@ -77,7 +77,7 @@ day, give it the full-tier tasks.
 | tier | shown by |
 |---|---|
 | minimum: published T cell analysis reproduced, campaign runs end to end | accepted Stage 1 tasks and s1-90 in `results/tasks.csv`; `results/campaign_statistics.md` |
-| strong: a better, independently benchmarked representation of exhaustion states | `methods/leaderboard.csv`: a method above every baseline (composite > 0.380, worst held-out macro-F1 > 0.312, memory->Tpex <= 0.25 in pools A and B) with validator CONFIRMED |
+| strong: a better, independently benchmarked representation of exhaustion states | `methods/leaderboard.csv`: a method above every baseline (composite > 0.380, worst held-out macro-F1 > 0.312, and in pools A and B memory->Tpex <= 0.25 and Tpex recall minus memory->Tpex >= 0.10, which no baseline meets) with validator CONFIRMED |
 | exceptional: previously unreported biology, independently supported | a filed Stage 3 report in `discovery/` with validator CONFIRMED on held-out studies, novelty NOVEL or PARTIALLY_KNOWN with resolvable citations, and its tournament rank |
 
 ## 6. Report-out template (3-5 minutes, 4 slides)
@@ -86,8 +86,8 @@ day, give it the full-tier tasks.
    curator, editor); a frozen seven-criterion benchmark with development and validation data kept apart.
 2. **Reproduction.** The s1-90 table: target, published, reproduced, within tolerance. One sentence on the
    limits of the published annotation (no Tpex state) with the numbers from s1-05.
-3. **Benchmark.** `methods/leaderboard.csv` against the three baselines (prior-random floor 0.032,
-   Januszyk-label transfer 0.270, marker score 0.380). Which methods were adopted, which the validator refuted.
+3. **Benchmark.** `methods/leaderboard.csv` against the three baselines (prior-random floor 0.029,
+   Januszyk-label transfer 0.269, marker score 0.380; none separates Tpex from memory). Which methods were adopted, which the validator refuted.
 4. **Discovery and the campaign.** Top-ranked filed reports with their validator and novelty verdicts;
    `results/campaign_statistics.md` beside Yoon et al. (119 tasks, 949 sessions, 98 agent-generated follow-ups,
    21.5 h, 19 reports). Next steps.

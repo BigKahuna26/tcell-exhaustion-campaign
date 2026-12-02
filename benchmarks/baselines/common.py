@@ -1,8 +1,8 @@
 """Shared I/O for baseline methods: iterate evaluation inputs, normalise, write predictions in the contract format."""
 import os, numpy as np, pandas as pd, anndata as ad, scipy.sparse as sp
 CANON = ["naive", "memory", "effector", "trm", "tpex", "tex", "isg", "proliferating", "mait", "other"]
-EVAL_SETS = ["zheng_val", "zheng_val_d50", "zheng_val_d25", "zheng_chol_ss2", "cha_ts", "cha_ts_d50", "cha_ts_d25",
-             "cha_tmem", "cha_all", "zhang_mem", "zhang_tcm", "januszyk_heldout"]
+EVAL_SETS = ["zheng_val", "zheng_val_d50", "zheng_val_d25", "zheng_chol_ss2", "cha_mix", "cha_mix_d50", "cha_mix_d25",
+             "cha_all", "zhang_mix", "januszyk_heldout"]          # benchmark v2
 EMBED_SETS = ["januszyk_heldout", "cha_all"]
 # Literature panels (analyst-supplied; frozen before any validation output was seen)
 PANELS = {

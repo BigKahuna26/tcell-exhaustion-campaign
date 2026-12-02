@@ -197,7 +197,7 @@ Mouse TIL atlas v1 (16,803 cells): CD8_NaiveLike, CD8_EffectorMemory, CD8_EarlyA
 Th1, Tfh, Treg. `X` is integer UMI counts except for the 410 Singer-study cells, which hold TPM-like values
 (`obs.counts_scale == 'non_integer'`); exclude or rescale them before any count-based model.
 
-## Memory-dilution pools (criterion C4) - `memory_dilution_pools.csv`, seed 20261207
+## Memory-dilution pools (criterion C4) - `memory_dilution_pools_v2.csv`, seed 20261207 (benchmark v2)
 
 | pool | truth_class | cells |
 |---|---|---|
@@ -205,20 +205,22 @@ Th1, Tfh, Treg. `X` is integer UMI counts except for the 410 Singer-study cells,
 | A_cross_cohort_50pct | other_tumour_specific | 3125 |
 | A_cross_cohort_50pct | tex | 6843 |
 | A_cross_cohort_50pct | tpex | 6631 |
-| B_within_cohort_50pct | memory_negative | 4927 |
-| B_within_cohort_50pct | other_tumour_specific | 927 |
-| B_within_cohort_50pct | tex | 2031 |
-| B_within_cohort_50pct | tpex | 1968 |
+| B_within_cohort_v2 | memory_negative | 2856 |
+| B_within_cohort_v2 | other_tumour_specific | 3125 |
+| B_within_cohort_v2 | tex | 6843 |
+| B_within_cohort_v2 | tpex | 6631 |
 | C_tcm_label_sensitivity | tcm_low_confidence | 5993 |
 
-* **Pool A (cross-cohort, as pre-registered):** all 16,599 GSE286827 tumour-specific cells plus 16,599 GSE266919 naive and
-  effector-memory cells (8,912 CD8_Tn-CCR7, 7,687 CD8_Tem-CCL4, from 43 donors), i.e. 50% memory.
-* **Pool B (within-cohort control):** the 4,927 GSE286827 CD8 cells labelled Tmem that are not tumour-specific, plus
-  4,926 tumour-specific cells sampled within each tpex_subcluster. Same patients, same chemistry: a method that does
-  well on A but not on B is separating cohorts (batch), not memory from Tpex.
+* **Pool A (cross-cohort, unchanged from v1):** all 16,599 GSE286827 tumour-specific cells plus 16,599 GSE266919 naive and
+  effector-memory cells (8,912 CD8_Tn-CCR7, 7,687 CD8_Tem-CCL4, from 43 donors). Shipped inside `zhang_mix` together with
+  pool C and 16,599 other GSE266919 CD8 cells, so the negatives are not identifiable by file.
+* **Pool B (within-cohort control, v2):** the 2,856 GSE286827 CD8 cells labelled Tmem that are not tumour-specific, are
+  5-prime and come from samples that also contain tumour-specific cells (30 samples, 16 patients), plus every
+  tumour-specific cell of those samples (all 16,599). Same samples, same chemistry. v1 also used 2,071 3-prime Tmem cells
+  and Tmem from samples without tumour-specific cells, which identified negatives without biology. Shipped as `cha_mix`.
 * **Pool C:** the 5,993 CD8_Tcm-CXCR4 cells, reported separately as a label-quality sensitivity analysis.
-* Primary metric: fraction of `memory_negative` cells called Tpex (lower is better), reported together with the recall
-  of `tpex` cells in the same pool and the Tex-called-Tpex rate.
+* Metrics: Tpex recall on the tpex cells, memory->Tpex rate on the memory negatives of each pool, separation = recall -
+  rate. Floors: rate <= 0.25 and separation >= 0.10 in pools A and B (scorer 2.0).
 
 ## Known failure modes (documented before any method runs)
 

@@ -122,7 +122,8 @@ GSE286827_CD8T_all, Zheng CHOL Smart-seq2, the ProjecTILs maps.
 * development: Januszyk atlas (data track), Zheng development split (BC, OV, RC, UCEC, THCA, FTC), GSE179994.
 * reference: ProjecTILs human CD8 (full and sketched), ProjecTILs mouse TIL.
 * validation: Zheng validation split (BCL, ESCA, MM, PACA), Zheng CHOL Smart-seq2, GSE286827 tumour-specific and all-CD8,
-  GSE266919. Memory-dilution pools A/B/C frozen in `memory_dilution_pools.csv` (seed 20261207).
+  GSE266919. Memory-dilution pools A/B/C frozen in `memory_dilution_pools.csv` (seed 20261207); superseded on 2 Dec 2026 by
+  benchmark v2 (`memory_dilution_pools_v2.csv`, see CALIBRATION.md).
 
 ## Departures from the plan
 

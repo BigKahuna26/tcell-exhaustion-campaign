@@ -58,9 +58,11 @@ transition paths across 21 cancers; every stage-3 claim must say what it adds be
   `literature/reproduction_targets.csv`.
 - **Stage 2 (method):** a method is adopted only if, on the frozen scorer (`benchmarks/score.py`,
   hash in campaign state), it beats the Januszyk labels AND the marker-score baseline on the composite
-  AND on the held-out-study and held-out-cancer splits, AND passes the memory-dilution stress test
-  (calls at most 25% of conventional memory cells "Tpex"). A continuous representation can win; it is
-  scored through the same interface.
+  AND on the held-out-study and held-out-cancer splits, AND passes the memory-dilution stress test in
+  both pools: it calls at most 25% of conventional memory cells "Tpex" AND calls author-defined Tpex
+  cells "Tpex" at least 10 percentage points more often than memory cells (separation >= 0.10; never
+  calling Tpex scores 0). No baseline passes this (benchmarks/CALIBRATION.md, benchmark v2). A
+  continuous representation can win; it is scored through the same interface.
 - **Stage 3 (discover):** a finding is a hit only if it is CONFIRMED by a statistical validator,
   holds at the donor/sample level in at least three independent studies, replicates in held-out
   studies/cancers or an external benchmark cohort, and is NOVEL or PARTIALLY_KNOWN by the novelty

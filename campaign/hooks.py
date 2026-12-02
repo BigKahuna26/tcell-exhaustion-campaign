@@ -12,7 +12,7 @@ gate_plugin(campaign, stage, accepted_tasks) -> list of problems
 import glob, hashlib, json, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FORBIDDEN = [r"_sealed", r"truth\.csv", r"GSE156728_CD8T_validation", r"GSE286827_TumorSpecific", r"GSE286827_CD8T_all",
+FORBIDDEN = [r"_sealed", r"truth\w*\.csv", r"GSE156728_CD8T_validation", r"GSE286827_TumorSpecific", r"GSE286827_CD8T_all",
              r"GSE266919_CD8T", r"memory_dilution_pools"]
 
 
