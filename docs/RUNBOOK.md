@@ -1,0 +1,102 @@
+# Day-of runbook: MIT x Google agentic-science hackathon, Mon 7 Dec 2026 (Google Cambridge)
+
+The machinery is built before the day; on the day the agents do the science. The person running the
+campaign (the "operator") does not analyse data: they start agents, watch `status`, run gates, and keep the
+schedule. Everything below is a command or a decision with a time attached.
+
+## 0. Before the day
+| when | what | done when |
+|---|---|---|
+| by Nov 30 | sign-up form: project name "Autonomous Agentic Discovery of T Cell Exhaustion Programs Across Human Cancers", PI, participant, MIT email, **gmail (required for Antigravity)** | form submitted |
+| when setup instructions arrive | install Antigravity, sign in with that gmail, open this repository | an agent answers in the repo |
+| same day | **compatibility checks** (section 1); fix or plan around every failure | all four pass, or fallbacks chosen |
+| Dec 4-6 | fresh clone; `mamba env create -f environment/python.yml`; `mamba env create -f environment/r.yml && conda activate tcell-campaign-r && Rscript environment/install_r_packages.R` (about 30 min; must end with a status table and no MISSING); `python harness/selftest.py` (49/49); `python data/scripts/check_manifest.py --fast`; rehearse a short campaign on the small tier with a throw-away `CAMPAIGN_STATE` | all green; rehearsal state deleted |
+| Dec 6 | the operator edits `campaign/brief.md` Part 1 and removes its DRAFT header (agents judge against it); commit | brief final |
+| evening before | laptop charged; data folder (`$TCELL_DATA`, about 17 GB) on the internal disk with >= 50 GB free; PDFs in `$TCELL_DATA/literature/` | packed |
+
+## 1. Compatibility checks (must pass before relying on /swarm)
+1. **Shell + environment.** An Antigravity agent runs `python harness/selftest.py` in a terminal and reports
+   `49/49`. If `conda activate` is unavailable to agents, give every agent
+   `TCELL_PY=<abs path>/envs/tcell-campaign/bin/python` and the instruction to use `$TCELL_PY` for `python`.
+2. **Shared state across worktrees.** /swarm gives each worker its own git worktree. Two agents in different
+   worktrees each run `python harness/cli.py status` against the same absolute `CAMPAIGN_STATE`, and both see a
+   claim made by the other. `CAMPAIGN_STATE` and `TCELL_DATA` must be absolute paths outside every worktree,
+   readable and writable by every agent.
+3. **Environment variables reach sub-agents.** A worker started by the coordinator prints `$CAMPAIGN_STATE`,
+   `$TCELL_DATA` and `$CAMPAIGN_REPO`. If not, the exports go at the top of every launch prompt
+   (`docs/SWARM_PROMPT.md` already does this).
+4. **Real concurrency.** Start 4 trivial agents at once; note how many run truly in parallel and whether the
+   quota meter moves. That number, not the invitation, sets the staffing levels in section 2.
+
+## 2. Capacity: caps are ceilings, staff below them
+`campaign.toml [config.concurrency]` is frozen into the state at `init` (worker 10, supervisor 5, validator 3,
+novelty 3, judge 6, one each of curator, editor, triage). The orchestrator staffs **at most** that many and
+fewer when the machine or the quota says so.
+
+Memory per job, estimated from the tiers' non-zero counts (float32 values + int32 indices, about 8 bytes per
+non-zero; working copies come on top):
+
+| input | cells | in-memory X | jobs at once on 64 GB |
+|---|---|---|---|
+| small tier | 23,837 | < 0.5 GB | many |
+| CD8 intermediate | 487,368 | about 5 GB | 6-8 |
+| lymphoid full | 1,582,907 | about 16 GB | 2 |
+| TME non-lymphoid | 1,533,419 | about 26 GB | 1, alone |
+| benchmark eval sets | 300-43,192 each | < 1 GB | many |
+
+On a 64 GB laptop with no GPU: 8 workers on small/intermediate tiers, or 2 on the full lymphoid tier, never
+both. scVI and foundation models run on CPU only; s2-06 must subsample. If a larger machine is offered on the
+day, give it the full-tier tasks.
+
+## 3. Timeline
+| clock | phase | operator actions | exit criterion / fallback |
+|---|---|---|---|
+| 09:00-09:30 | check-in | boot; export `TCELL_DATA`, `CAMPAIGN_STATE` (a new folder, e.g. `~/campaign-state-dec7`) and `CAMPAIGN_REPO`; `python harness/selftest.py`; `python data/scripts/check_manifest.py --fast`; `python harness/cli.py init --campaign-dir campaign`; `caffeinate -dims &` | `status` shows 26 tasks, open stage 1 |
+| 09:30-10:00 | opening remarks | ask the Google team: model, per-user quota, max parallel agents, whether /swarm is enabled; set staffing | staffing numbers written down |
+| 10:00 | **launch Stage 1** | paste `docs/SWARM_PROMPT.md` into /swarm; the coordinator staffs workers on s1-01...s1-08 and supervisors as results land; s1-90 waits for its sources automatically | first submissions within about 25 min (dry run: 21 min for s1-01) |
+| 10:00-11:30 | Stage 1 runs | check `status` every 10 min; act only on infrastructure problems | `gate --stage 1` passes (6 accepted incl. s1-01, s1-03, s1-05). If not by 11:45, read the gate's `problems`. Every released Stage 1 follow-up holds the gate, so triage releases only follow-ups that change a Stage 2 decision |
+| about 11:30-13:30 | **Stage 2** | the seven method agents (s2-01...s2-07) in parallel; the frozen scorer runs at each submit (about 1 min); validators re-test adopted methods | `gate --stage 2` (4 accepted, every accepted method scored) |
+| 12:30-13:30 | lunch | the campaign keeps running: laptop on power, lid open, `caffeinate`; check `status` once | none |
+| 13:30 | **Stage 3** | after the Stage 2 gate: `cli.py fork --name d2 --from-stage 3` (and `d3` if quota allows); staff each branch with its own agents (`--branch d2`) | if Stage 2 is not through by 13:45: present minimum success (section 5) and run Stage 3 in `main` only on s3-01, s3-02, s3-08 |
+| 14:15 | stop new work | stop dispatching workers; let review, validation, novelty, curation and editing finish | every branch has >= 1 filed report or a stated reason |
+| 14:30 | freeze | `cli.py tournament make --branches main,d2,d3`; staff judges; `cli.py tournament rank`; `cli.py export` | `results/`, `methods/`, `knowledge_base/`, `discovery/` written |
+| 14:30-15:00 | build the report-out | fill the template in section 6 from the exported files only | 4 slides |
+| 15:00-15:45 | report-outs (3-5 min) | present | |
+| after | publish | commit the exported folders on a `results-dec7` branch (no PDFs, no private paths); push | |
+
+## 4. What to watch
+- `python harness/cli.py status [--branch b]`: task states per stage, live claims per role, pending proposals,
+  and `waiting_on_sources` (report tasks held until their sources are terminal: expected, not stuck).
+- `tail -f $CAMPAIGN_STATE/tcell-exhaustion-v1/main/events.jsonl`: claims, submits, rejected submits, gates.
+- Red flags: the same rejection three times in a row (infrastructure: stop that role and fix the cause);
+  `lease_expired` events (an agent died or forgot `heartbeat`; the task returns to the queue by itself);
+  a growing proposal queue (staff the triage agent).
+- Never edit state by hand and never "fix" a failed gate; the gate's `problems` list says what is missing.
+
+## 5. Success tiers and where the evidence is
+| tier | shown by |
+|---|---|
+| minimum: published T cell analysis reproduced, campaign runs end to end | accepted Stage 1 tasks and s1-90 in `results/tasks.csv`; `results/campaign_statistics.md` |
+| strong: a better, independently benchmarked representation of exhaustion states | `methods/leaderboard.csv`: a method above every baseline (composite > 0.380, worst held-out macro-F1 > 0.312, memory->Tpex <= 0.25 in pools A and B) with validator CONFIRMED |
+| exceptional: previously unreported biology, independently supported | a filed Stage 3 report in `discovery/` with validator CONFIRMED on held-out studies, novelty NOVEL or PARTIALLY_KNOWN with resolvable citations, and its tournament rank |
+
+## 6. Report-out template (3-5 minutes, 4 slides)
+1. **Question and set-up.** Can autonomous agents find exhaustion programs that a 15.4M-cell atlas's three CD8
+   labels miss? Five papers; harness roles (worker, supervisor, statistical validator, novelty checker,
+   curator, editor); a frozen seven-criterion benchmark with development and validation data kept apart.
+2. **Reproduction.** The s1-90 table: target, published, reproduced, within tolerance. One sentence on the
+   limits of the published annotation (no Tpex state) with the numbers from s1-05.
+3. **Benchmark.** `methods/leaderboard.csv` against the three baselines (prior-random floor 0.032,
+   Januszyk-label transfer 0.270, marker score 0.380). Which methods were adopted, which the validator refuted.
+4. **Discovery and the campaign.** Top-ranked filed reports with their validator and novelty verdicts;
+   `results/campaign_statistics.md` beside Yoon et al. (119 tasks, 949 sessions, 98 agent-generated follow-ups,
+   21.5 h, 19 reports). Next steps.
+
+## 7. Fallbacks
+| failure | do this |
+|---|---|
+| /swarm unavailable or cannot run shells | open agent conversations by hand, one per role, each with its prompt from `docs/SWARM_PROMPT.md` section 3 |
+| quota exhausted | stop dispatching; finish reviews already claimed; `cli.py export`; present what passed |
+| laptop out of memory | at most 1 worker on a full tier; the rest use the intermediate or small tier |
+| a frozen file was edited by accident | `git checkout -- <file>`; scores computed while it differed are void (the hook refuses them) |
+| an environment breaks | stop that role after three identical failures; rebuild from `environment/*.yml` in a second terminal |

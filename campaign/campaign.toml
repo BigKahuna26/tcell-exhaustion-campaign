@@ -1,0 +1,69 @@
+# Campaign definition read by `python harness/cli.py init --campaign-dir campaign`.
+id = "tcell-exhaustion-v1"
+brief = "brief.md"
+tasks_glob = "tasks/**/*.md"
+hooks = "hooks.py"          # on_worker_submit (scores method tasks), gate_plugin (stage-2 score audit)
+
+# Files whose sha256 is stamped into the campaign state at init. Changing any of them after init
+# invalidates every result scored with them.
+[frozen_files]
+split_sha256 = "data/januszyk_split_v1.csv"
+scorer_sha256 = "benchmarks/score.py"
+benchmark_manifest_sha256 = "benchmarks/benchmark_manifest.csv"
+canonical_states_sha256 = "benchmarks/canonical_states.csv"
+canonical_maps_sha256 = "benchmarks/canonical_maps.csv"
+canonical_prior_sha256 = "benchmarks/canonical_prior.csv"
+baselines_sha256 = "benchmarks/baselines.csv"
+
+[config]
+max_revisions = 2
+max_followups = 60          # per branch; Yoon et al.: 98 of 119 tasks were agent-generated follow-ups
+max_followup_depth = 2
+kb_max_entries = 40
+kb_max_chars = 6000
+
+# Live claims allowed per role. Size to the hackathon's real limits (RAM: one full-tier job needs
+# ~20 GB; quota: parallel agents burn it fast). The orchestrator never staffs past these caps.
+[config.concurrency]
+worker = 10
+supervisor = 5
+validator = 3
+novelty = 3
+curator = 1
+editor = 1
+triage = 1
+judge = 6
+
+[config.lease_minutes]
+worker = 120
+supervisor = 45
+validator = 90
+novelty = 45
+curator = 20
+editor = 20
+triage = 15
+judge = 15
+
+[[stages]]
+n = 1
+name = "Reproduce published findings"
+[stages.gate]
+min_accepted = 6
+min_filed = 1
+required_tasks = ["s1-01", "s1-03", "s1-05"]
+require_no_stop_condition = true
+
+[[stages]]
+n = 2
+name = "Benchmark analytical approaches to CD8 exhaustion"
+[stages.gate]
+min_accepted = 4
+min_filed = 1
+require_no_stop_condition = true
+# gate_plugin also requires every accepted method task to carry a score.json from the frozen scorer
+
+[[stages]]
+n = 3
+name = "Autonomous biological discovery"
+[stages.gate]
+min_filed = 1

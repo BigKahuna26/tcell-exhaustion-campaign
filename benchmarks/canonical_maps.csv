@@ -1,0 +1,28 @@
+dataset,label_column,author_label,canonical,rule
+GSE156728,meta.cluster,CD8.c01.Tn.MAL,naive,author state prefix Tn
+GSE156728,meta.cluster,CD8.c02.Tm.IL7R,memory,author state prefix Tm
+GSE156728,meta.cluster,CD8.c03.Tm.RPS12,memory,author state prefix Tm
+GSE156728,meta.cluster,CD8.c04.Tm.CD52,memory,author state prefix Tm
+GSE156728,meta.cluster,CD8.c05.Tem.CXCR5,memory,author state prefix Tem
+GSE156728,meta.cluster,CD8.c06.Tem.GZMK,memory,author state prefix Tem
+GSE156728,meta.cluster,CD8.c07.Temra.CX3CR1,effector,author state prefix Temra
+GSE156728,meta.cluster,CD8.c08.Tk.TYROBP,other,author state prefix Tk (NK-like)
+GSE156728,meta.cluster,CD8.c09.Tk.KIR2DL4,other,author state prefix Tk (NK-like)
+GSE156728,meta.cluster,CD8.c10.Trm.ZNF683,trm,author state prefix Trm
+GSE156728,meta.cluster,CD8.c11.Tex.PDCD1,tex,author state prefix Tex
+GSE156728,meta.cluster,CD8.c12.Tex.CXCL13,tex,author state prefix Tex
+GSE156728,meta.cluster,CD8.c13.Tex.myl12a,tex,author state prefix Tex
+GSE156728,meta.cluster,CD8.c14.Tex.TCF7,tpex,TCF7+ exhausted = Tpex-like (author description)
+GSE156728,meta.cluster,CD8.c15.ISG.IFIT1,isg,author state prefix ISG
+GSE156728,meta.cluster,CD8.c16.MAIT.SLC4A10,mait,author state prefix MAIT
+GSE156728,meta.cluster,CD8.c17.Tm.NME1,memory,author state prefix Tm
+GSE286827,tpex_subcluster,Tpex1,tpex,author Tpex (TCR-gated tumour-specific)
+GSE286827,tpex_subcluster,Tpex2,tpex,author Tpex (TCR-gated tumour-specific)
+GSE286827,tpex_subcluster,Tex,tex,author Tex
+GSE286827,tpex_subcluster,IFN+,isg,interferon cluster
+GSE286827,tpex_subcluster,Prolif,proliferating,proliferating cluster
+GSE286827,tpex_subcluster,HSP+,UNSCORED,stress cluster outside the canonical vocabulary
+GSE286827,cd8t_subcluster,Tmem,memory,non-tumour-specific Tmem (pool B memory negative)
+GSE266919,Subset,CD8_Tn-CCR7,naive,pool A memory negative
+GSE266919,Subset,CD8_Tem-CCL4,memory,pool A memory negative
+GSE266919,Subset,CD8_Tcm-CXCR4,UNSCORED,pool C label-quality sensitivity only (marker evidence contradicts Tcm)

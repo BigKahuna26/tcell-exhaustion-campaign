@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.h5ad
+*.rds
+*.npy
+*.parquet
+predictions/
+campaign-state/
+.lock
+*.tmp*
+benchmarks/memory_dilution_pools.csv

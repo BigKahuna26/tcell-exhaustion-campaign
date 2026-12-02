@@ -1,0 +1,30 @@
+# Campaign R environment. conda supplies R, Seurat, a toolchain and every COMPILED dependency as a binary
+# (source builds of BiocParallel fail with clang >= 19 and nloptr needs CMake); install_r_packages.R then adds
+# the pure-R / source-only packages (weights, a release-matched assorthead + BiocNeighbors, SingleR, UCell, STACAS, scGate, ProjecTILs).
+#   mamba env create -f environment/r.yml && conda activate tcell-campaign-r && Rscript environment/install_r_packages.R
+name: tcell-campaign-r
+channels: [conda-forge, bioconda]
+dependencies:
+  - r-base=4.5   # Bioconductor 3.22 binaries require R 4.5
+  - r-seurat
+  - r-remotes
+  - r-biocmanager
+  - r-data.table
+  - r-dplyr
+  - r-tidyr
+  - r-matrix
+  - r-nloptr
+  - r-lme4
+  - r-mice
+  - r-sf
+  - r-units
+  - r-s2
+  - bioconductor-biocparallel
+  - bioconductor-biocsingular
+  - bioconductor-scuttle
+  - bioconductor-rhdf5
+  - compilers
+  - make
+  - cmake
+  - pkg-config
+  - hdf5

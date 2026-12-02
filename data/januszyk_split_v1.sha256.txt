@@ -1,0 +1,2 @@
+254c196b179c62e79578299c07b039d093dc653883733aa0d30b14b17d50f735  januszyk_split_v1.csv
+seed 20261207; held-out cancers ['CCA', 'Prostate', 'cSCC']; 20% of studies (>=1) held out per remaining cancer with >=3 studies; study-level precedence: any held-out component -> whole study validation

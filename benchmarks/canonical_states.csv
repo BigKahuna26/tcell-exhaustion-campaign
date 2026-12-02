@@ -1,0 +1,11 @@
+state,group,definition,typical_transcripts
+naive,non_exhausted,Antigen-inexperienced CD8 T cells,CCR7 SELL LEF1 TCF7 (no effector or exhaustion program)
+memory,non_exhausted,Central and effector memory CD8 T cells not committed to the exhaustion lineage,IL7R GPR183 CCR7(+/-) GZMK(+/-) without PDCD1/TOX/HAVCR2 program
+effector,non_exhausted,Cytotoxic effector / effector-memory RA (TEMRA) cells,CX3CR1 FGFBP2 GZMH KLRG1 PRF1 GNLY
+trm,non_exhausted,Tissue-resident memory cells without a terminal exhaustion program,ZNF683 ITGAE CXCR6 (low HAVCR2/ENTPD1)
+tpex,exhaustion_lineage,Progenitor (precursor) exhausted cells: self-renewing and committed to the exhaustion lineage,TCF7 SLAMF6 PDCD1 TOX CXCR5(+/-) XCL1 GZMK(+/-) (transcript dropout is common)
+tex,exhaustion_lineage,Terminally exhausted (including transitory/intermediate exhausted) cells,HAVCR2 ENTPD1 LAYN CXCL13 TOX PDCD1 TIGIT LAG3 GZMB
+isg,other_program,Interferon-stimulated state (any lineage position),ISG15 IFIT1 IFIT3 MX1 OAS1
+proliferating,other_program,Cycling cells (any lineage position),MKI67 TOP2A STMN1
+mait,other_program,Mucosal-associated invariant T cells,SLC4A10 KLRB1 TRAV1-2 ZBTB16
+other,other_program,Unresolved or outside this vocabulary (e.g. NK-like or gamma-delta),

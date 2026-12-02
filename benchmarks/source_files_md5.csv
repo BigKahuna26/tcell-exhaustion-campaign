@@ -1,0 +1,23 @@
+file,bytes,md5,source_url,md5_check
+CD8T_human_ref_v1.rds,257797783,524d9a554241f18ad3bb976c88c6a179,https://ndownloader.figshare.com/files/41414556,matches figshare computed_md5
+GSE156728_10X_VDJ.merge.txt.gz,11156632,6380f55c26844927d7466d363ef172e6,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_10X_VDJ.merge.txt.gz,pinned in fetch script
+GSE156728_BCL_10X.CD8.counts.txt.gz,7151121,407ac15c6cfbecd43c8b38a579288169,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_BCL_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_BC_10X.CD8.counts.txt.gz,8168108,e435ee1d5c7ac70a656c761b858177d8,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_BC_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_ESCA_10X.CD8.counts.txt.gz,22166368,442f3b0ba241968b0863b6da06619b5f,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_ESCA_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_MM_10X.CD8.counts.txt.gz,16616485,0970fbef80779bca2fe207cc289f147a,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_MM_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_PACA_10X.CD8.counts.txt.gz,10907223,3725cafd4fe2d650885106f521fc0ab2,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_PACA_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_RAW.tar,16261120,93909d0a38be7dc354e44307ecb80796,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_RAW.tar,pinned in fetch script
+GSE156728_RC_10X.CD8.counts.txt.gz,28077900,bae884494630cd3154eaec145e9f0da2,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_RC_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_THCA_10X.CD8.counts.txt.gz,58276189,17cbed62441e458237edbbcbd045efe8,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_THCA_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_UCEC_10X.CD8.counts.txt.gz,35907287,c960cfc7aa4e483811c409f1d4ba94f7,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_UCEC_10X.CD8.counts.txt.gz,pinned in fetch script
+GSE156728_metadata.txt.gz,1329721,b0d28608511f3d2324b9a8ef999782ba,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156728/suppl/GSE156728_metadata.txt.gz,pinned in fetch script
+GSE179994_Tcell.metadata.tsv.gz,935774,032a75d36b46c314251d55b401ec8a22,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE179nnn/GSE179994/suppl/GSE179994_Tcell.metadata.tsv.gz,pinned in fetch script
+GSE179994_all.Tcell.rawCounts.rds.gz,441470188,a0abd966fec8109c03605c1873e3627f,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE179nnn/GSE179994/suppl/GSE179994_all.Tcell.rawCounts.rds.gz,pinned in fetch script
+GSE179994_all.scTCR.tsv.gz,6775654,d497f04dfd71d57e414f14c7f35f29a6,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE179nnn/GSE179994/suppl/GSE179994_all.scTCR.tsv.gz,pinned in fetch script
+GSE266919_CD8Tcell.rds.gz,363265144,c27dd124a61027d12529dd5665309f4e,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE266nnn/GSE266919/suppl/GSE266919_CD8Tcell.rds.gz,pinned in fetch script
+GSE286827_countdata_CD8T.rds.gz,152844441,f8fc388325aa3cf91860d9bb0a32b15f,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE286nnn/GSE286827/suppl/GSE286827_countdata_CD8T.rds.gz,pinned in fetch script
+GSE286827_countdata_TumorSpecific_CD8T.rds.gz,60203661,acd7329664e7392928ba829704b1e93d,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE286nnn/GSE286827/suppl/GSE286827_countdata_TumorSpecific_CD8T.rds.gz,pinned in fetch script
+GSE286827_metadata_CD8T_TCR.rds.gz,1147150,a2ada253f7ce88ec2b9f4eaf976f84e5,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE286nnn/GSE286827/suppl/GSE286827_metadata_CD8T_TCR.rds.gz,pinned in fetch script
+GSE286827_metadata_TumorSpecific_CD8T.rds.gz,537047,c299eca57c6735093d150ab8683892ce,https://ftp.ncbi.nlm.nih.gov/geo/series/GSE286nnn/GSE286827/suppl/GSE286827_metadata_TumorSpecific_CD8T.rds.gz,pinned in fetch script
+ref_TILAtlas_mouse_v1.rds,495696162,679c7fe3cb1737e43cc2f84350331253,https://ndownloader.figshare.com/files/41398167,matches figshare computed_md5
+sketched_CD8T_human_ref_v1.rds,41494590,be86058ddafdd0154faf0485286b86e7,https://ndownloader.figshare.com/files/47714158,matches figshare computed_md5
