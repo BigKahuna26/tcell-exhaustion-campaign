@@ -4,7 +4,7 @@ stage = 3
 kind = "report"
 title = "Discovery report for this branch"
 [flags]
-source_task_ids = ["s3-01", "s3-02", "s3-03", "s3-04", "s3-05", "s3-06", "s3-07"]
+source_task_ids = ["s3-01", "s3-02", "s3-03", "s3-04", "s3-05", "s3-06", "s3-07", "s3-08"]
 +++
 Write this branch's discovery report (markdown artifact) from accepted Stage 3 results and their
 follow-ups only. Organise it around the pre-registered criteria of `benchmarks/STAGE3_PREREG.md`, and

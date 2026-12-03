@@ -293,3 +293,79 @@ Worked example, from the frozen reference run. The Januszyk CD8 labels are
 and produced 219 regulons, 3,062 TF-TF edges and 44 TF-receptor edges, all of
 which stand. Do not read `NOT ASSESSABLE` as a failed run: read it as the
 annotation not yet supporting that question.
+
+## 11. Epigenetic regulator criteria (E1-E3)
+
+The TF literature on exhaustion is saturated. The chromatin side is not, and it
+has something the TF side lacks here: a **functional** ground truth in the same
+disease model Chung used.
+
+`reference/baxter_epi_reference.csv` holds the in vivo CRISPR screen from
+Baxter et al., *Immunity* 56:1320-1340 (2023), doi 10.1016/j.immuni.2023.05.008
+(Wherry lab) - 226 epigenetic regulators scored in LCMV Armstrong (acute) and
+Clone 13 (chronic) at days 8 and 15, 904 Z-scores. 218 map to human orthologs via
+Ensembl; 2 are unresolved (`Actr`, `Hgfl1` - ambiguous symbols, left unmapped
+rather than guessed) and 2 are corrected spreadsheet typos, flagged in
+`ortholog_evidence` (`Cebbp`->CREBBP, `Ss18I1`->SS18L1).
+
+The Armstrong arm is the control for general fitness: `chronic_selective` means
+Z >= 1 in Clone 13 and < 1 in Armstrong. Eight genes qualify at day 15 — ARID2,
+PBRM1, BRD7, JARID2, KDM2A, KDM6A, KMT2B, CARM1 — and 61 are depleted (Z <= -2),
+a set that includes broadly essential genes such as Rpa3, so depletion alone is
+not evidence of an exhaustion-specific role.
+
+**The table validates itself.** The paper's conclusion is that PBAF, not BAF,
+governs the exhaustion-associated chromatin transition. All three PBAF-specific
+subunits in the screen - ARID2, PBRM1, BRD7 - come out chronic-selective, and
+ARID2 is rank 1 of 226.
+
+### Why this is not a restatement of the TF criteria
+
+Motif-based regulon inference is **structurally blind** to most of these genes.
+Measured on the frozen reference run:
+
+| | count | of 218 mapped |
+|---|---|---|
+| in the SCENIC TF universe (`allTFs_hg38.txt`) | 50 | 23% |
+| with a regulon in the reference run | 10 | 5% |
+| **chronic-selective hits with a regulon** | **0** | **0%** |
+
+ARID2, PBRM1 and BRD7 are not even in the motif TF universe. A method built on
+motif-pruned regulons cannot recover the screen's answer no matter how well it is
+tuned. E1-E3 therefore require a different kind of method - co-expression
+modules, matrix factorisation, imputed activity, chromatin-complex priors - and
+that is the point of including them.
+
+### The criteria
+
+Scored over the 218 human-mapped screened genes as the universe, never over all
+genes. A method is credited only for genes it actually scored; coverage is
+reported alongside every value.
+
+**E1 - Hit enrichment.** Hypergeometric enrichment of the 8 `chronic_selective`
+genes among the method's exhaustion-selective calls, restricted to the screened
+universe. Report the p-value, the fold enrichment and the overlap.
+
+**E2 - Continuous concordance.** Spearman correlation between the method's
+exhaustion-selectivity statistic and `delta_chronic_minus_acute_d15`, over the
+screened genes it scores. This is the primary epigenetic criterion: it uses all
+218 genes, needs no threshold, and is not distorted by the small positive set.
+Report with a permutation null over gene labels.
+
+**E3 - Complex coherence.** Whether the method's modules or communities place
+co-functional subunits together more than chance. The pre-registered positive
+control is **PBAF (ARID2, PBRM1, BRD7)**: report whether they fall in one module,
+with a permutation null over module assignments. PRC2 (EZH2, SUZ12, EED, JARID2)
+is the pre-registered second test. Complex membership must be sourced - STRING or
+CORUM via the available connectors - not asserted from memory.
+
+### Limits, stated in advance
+
+- The screen measures **abundance of knockout cells**, not expression. A gene can
+  be functionally required and not differentially expressed, so E1/E2 concordance
+  is expected to be modest; a weak correlation is not by itself a failed method.
+- Mouse LCMV to human tumour is a double extrapolation: species and disease.
+- 226 genes is a small, curated panel chosen by the original authors, not a
+  genome-wide screen, so absence from the table is not evidence of no role.
+- `Mll2` maps to human **KMT2B**, not "MLL2". Join on `target_human`; uppercasing
+  mouse symbols breaks this and several others.
