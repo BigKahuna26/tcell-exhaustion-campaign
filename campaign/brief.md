@@ -191,6 +191,15 @@ comparison is not required and is not rewarded.
      that it differs between the compared populations**, and a changed co-expression is never
      written down as a changed interaction (`benchmarks/interaction_layers.py`,
      `docs/INTERACTIONS.md`).
+
+     Building that map is **not** the whole assignment, and an agent could satisfy the words above
+     by scoring regulons and overlaying known protein interactions without ever reaching the
+     question. So one submission must also **propose and evaluate exactly one extension to an
+     existing regulatory method**: state what it predicts before running it, compare it against a
+     simple baseline on the same data, and remove the added interaction layer to see what changes.
+     The answer is whether adding TF partners, signalling proteins or chromatin-complex membership
+     **improved candidate ranking on independent evidence — helped, hurt, or made no measurable
+     difference**. A credible negative result counts in full. Card `s3-03`, prereg criterion C8.
   2. **A worker–supervisor revision cycle**, recorded in full: the original interpretation, the
      supervisor's competing explanation, the test that could distinguish them, the result, and how
      it changed the annotation or its confidence. At least one is required per branch, and the
@@ -239,11 +248,15 @@ controls leaked, as fractions with denominators.
   published label, then attach the split by joining
   `$TCELL_DATA/januszyk2026/metadata/januszyk_split_v1.csv` on **`(study, cancer)`** — never on
   `study` alone (`AGENTS.md`). After merging, verify the row count is unchanged, cell ids are
-  unique, and no cell carries more than one `split`. Measured scope: of 629,430 T-labelled
-  development cells a CD8 selection keeps 354,533 and leaves **274,897 CD4-lineage cells**
-  reachable; a further 6,505,793 atlas cells (50.6%) carry no fine label and have no staged
-  expression, so they are not reachable at all. The hackathon's intensive method comparison and
-  first regulatory analysis go to CD8; the CD4 route must remain runnable afterwards.
+  unique, and no cell carries more than one `split`. Report coverage as **T cells reachable in the
+  staged lymphoid data** and keep that figure separate from the atlas cells whose expression is
+  unavailable — they are different quantities and conflating them overstates or understates scope
+  depending on which way you lean. Measured: of 629,430 T-labelled development cells a CD8
+  selection keeps 354,533 and leaves **274,897 CD4-lineage cells** reachable. Separately, and not
+  part of that denominator, 6,505,793 atlas cells (50.6%) carry no fine label and have no staged
+  expression, so no method here can touch them. The hackathon's intensive method comparison and
+  first regulatory analysis go to CD8; the CD4 route must remain runnable afterwards, and a smoke
+  test demonstrating it is in `docs/CD4_SELECTION.md`.
 - **Two known annotation artefacts must be checked before any new CD8 population is interpreted.**
   Both come from the Stage 1 audit (`docs/RECONSTRUCTION.md`) and both can manufacture a
   plausible-looking "effector-like" subset:
