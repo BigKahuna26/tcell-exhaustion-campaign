@@ -10,13 +10,62 @@ schedule. Everything below is a command or a decision with a time attached.
 | by Nov 30 | sign-up form: project name "Autonomous Agentic Discovery of T Cell Exhaustion Programs Across Human Cancers", PI, participant, MIT email, **gmail (required for Antigravity)** | form submitted |
 | when setup instructions arrive | install Antigravity, sign in with that gmail, open this repository | an agent answers in the repo |
 | same day | **compatibility checks** (section 1); fix or plan around every failure | all four pass, or fallbacks chosen |
-| Dec 4-6 | fresh clone; `mamba env create -f environment/python.yml`; `mamba env create -f environment/r.yml && conda activate tcell-campaign-r && Rscript environment/install_r_packages.R` (about 30 min; must end with a status table and no MISSING); `python harness/selftest.py` (49/49); `python campaign/check_box2_gate.py` (11/11); `python data/scripts/check_manifest.py --fast`; rehearse a short campaign on the small tier with a throw-away `CAMPAIGN_STATE` | all green; rehearsal state deleted |
+| Dec 4-6 | fresh clone; `mamba env create -f environment/python.yml`; `mamba env create -f environment/r.yml && conda activate tcell-campaign-r && Rscript environment/install_r_packages.R` (about 30 min; must end with a status table and no MISSING); `python harness/selftest.py` (52/52); `python campaign/check_box2_gate.py` (14/14); `python campaign/gates/test_stage3_gate.py` (27/27); `python benchmarks/test_interaction_layers.py` (4/4); `python data/scripts/check_manifest.py --fast`; rehearse a short campaign on the small tier with a throw-away `CAMPAIGN_STATE` | all green; rehearsal state deleted |
 | Dec 6 | the operator edits `campaign/brief.md` Part 1 and removes its DRAFT header (agents judge against it); commit | brief final |
 | evening before | laptop charged; data folder (`$TCELL_DATA`, about 17 GB) on the internal disk with >= 50 GB free; PDFs in `$TCELL_DATA/literature/` | packed |
 
 ## 1. Compatibility checks (must pass before relying on /swarm)
+## Antigravity — confirmed setup (2026-12-03)
+
+Access is provisioned and the **Science plugin bundle is enabled** (Customizations → Science →
+Add): literature connectors (OpenAlex, PubMed, arXiv, bioRxiv, ClinicalTrials.gov, openFDA),
+genomics (Ensembl, GTEx, Open Targets, ClinVar, gnomAD) and structure tools (AlphaFold DB, PDB,
+UniProt, Mol* viewer). Sign in with the provisioned Google account directly — **not** via
+"Use Business Account" → "Continue with Google Cloud", which does not carry the upgraded quota.
+
+**What the plugin bundle does and does not cover.** It covers literature and public-database
+lookups, which is most of what a worker needs for interpretation and provenance. It does **not**
+provide the analysis stack: scanpy, pySCENIC, decoupler, anndata and the rest live in local conda
+environments, and every heavy step runs through them. Agents reach them by absolute interpreter
+path, which works regardless of whether `conda activate` is available inside the app:
+
+```
+PY_MAIN=/Users/trentoncampos/.claude-science/conda/envs/tcell-campaign/bin/python
+PY_SCENIC=/Users/trentoncampos/.claude-science/conda/envs/scenic/bin/python
+```
+
+`tcell-campaign` carries scanpy 1.11.5, decoupler 2.2.0, gseapy, cnmf, scvi, harmonypy, pydeseq2
+and scikit-learn; `scenic` carries pyscenic 0.12.1 with its pinned numpy 1.26.4 and ctxcore. The
+two are deliberately separate — pySCENIC's pins are incompatible with the main stack.
+
+**Exports that go at the top of every launch prompt**, since an agent in a fresh terminal inherits
+nothing:
+
+```
+export TCELL_DATA=/Users/trentoncampos/Documents/tcell-exhaustion-data
+export CAMPAIGN_REPO=<absolute path to the clone>
+export CAMPAIGN_STATE=~/campaign-state-dec7          # new folder, outside every worktree
+```
+
+`TCELL_DATA` now matters for more than data loading: `resolve_reference()` uses it to find the
+large reference tables that are staged rather than committed (`reference/interactions_human.csv`,
+66 MB, and `reference/protein_study_bias.csv`). Without the export, a worker on card `s3-03` gets a
+`FileNotFoundError` naming every location tried.
+
+**Three environment traps agents will hit**, all measured on this machine and all with a worked
+alternative in the repo:
+
+1. `sc.pp.neighbors` raises `'csr_array' object has no attribute 'getnnz'` (scanpy/scipy sparse
+   container mismatch), which also breaks `sc.tl.diffmap` and anything else built on the neighbour
+   graph. Use `campaign/exchange/exchange_common.diffusion_components()`.
+2. `dask.distributed` cannot bind sockets in a sandbox, so `arboreto.algo.grnboost2` and
+   `prune2df`'s default backend fail. Use `grnboost_local.py` and
+   `client_or_address="custom_multiprocessing"`.
+3. `df2regulons` stalls beyond 35 minutes; build regulons from the pruned `(TF, MotifID)` table
+   instead, and pickle `prune2df` output rather than writing parquet.
+
 1. **Shell + environment.** An Antigravity agent runs `python harness/selftest.py` in a terminal and reports
-   `49/49`. If `conda activate` is unavailable to agents, give every agent
+   `52/52`. If `conda activate` is unavailable to agents, give every agent
    `TCELL_PY=<abs path>/envs/tcell-campaign/bin/python` and the instruction to use `$TCELL_PY` for `python`.
 2. **Shared state across worktrees.** /swarm gives each worker its own git worktree. Two agents in different
    worktrees each run `python harness/cli.py status` against the same absolute `CAMPAIGN_STATE`, and both see a

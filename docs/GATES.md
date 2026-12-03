@@ -45,9 +45,10 @@ into the repo.
 
 | # | command | result |
 |---|---|---|
-| 1 | `python harness/selftest.py` | **49/49 checks passing**, exit 0 |
-| 2 | `python campaign/check_box2_gate.py` | **11/11 checks passed**, exit 0 (99 vocabulary names, 22 canonical keys) |
-| 3 | `python campaign/gates/test_stage3_gate.py` | **22/22 cases behaved as specified** (5 clean-pass controls, 17 defect fixtures), exit 0 |
+| 1 | `python harness/selftest.py` | **52/52 checks passing**, exit 0 |
+| 2 | `python campaign/check_box2_gate.py` | **14/14 checks passed**, exit 0 (99 vocabulary names, 22 canonical keys) |
+| 3 | `python campaign/gates/test_stage3_gate.py` | **27/27 cases behaved as specified** (6 clean-pass controls, 21 defect fixtures), exit 0 |
+| 3b | `python benchmarks/test_interaction_layers.py` | **4/4 checks passed**, exit 0 (asserts `pseudobulk(genes=)` is subset-invariant) |
 | 4 | `python campaign/gates/stage3_gate.py campaign/gates/fixtures/clean_pass` | `passed: true`, 2 of 3 candidates advance (CAND001, CAND002), **exit 0** |
 | 5 | `python campaign/gates/stage3_gate.py campaign/gates/fixtures/clean_below_bar` | `passed: false`, 0 advance, problem is the advancement count, **exit 1** |
 | 6 | `python harness/cli.py validate --role supervisor --task s2-07a --file supervisor_r1/supervisor_review.json` | `ok: true`, no problems |

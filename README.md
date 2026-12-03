@@ -38,7 +38,7 @@ those three are benchmark and method sources rather than foundations. No PDFs ar
 | `campaign/` | research brief, `campaign.toml` (stages, gates, concurrency), 25 task cards, hooks, the published state vocabulary |
 | `docs/` | `nomenclature.md` (the four-vocabulary map), `RUNBOOK.md`, `SWARM_PROMPT.md`, `literature/` digests of Chung and Masopust |
 | `reference/` | `chung_tf_reference.csv`: 309 Chung TFs with human orthologs, the Stage 3 ground truth |
-| `harness/` | model-agnostic campaign engine: file-based task queue + CLI, role prompts, schemas, selftest (49/49) |
+| `harness/` | model-agnostic campaign engine: file-based task queue + CLI, role prompts, schemas, selftest (52/52) |
 | `literature/` | digests of Januszyk, Yoon, Zheng, Andreatta and Mullan, reproduction targets, literature manifest |
 | `data/` | data manifest with md5s, fetch/build scripts for every tier, the frozen dev/validation split |
 | `environment/` | pinned Python and R environments |

@@ -8,7 +8,7 @@
 ```bash
 mamba env create -f environment/python.yml
 mamba env create -f environment/r.yml && conda activate tcell-campaign-r && Rscript environment/install_r_packages.R
-python harness/selftest.py                                   # expect 49/49
+python harness/selftest.py                                   # expect 52/52
 python data/scripts/check_manifest.py --fast                 # data folder present and complete
 ```
 R install notes (tested on macOS arm64, R 4.5.3, Bioconductor 3.22, 26 Nov 2026): every compiled dependency comes
