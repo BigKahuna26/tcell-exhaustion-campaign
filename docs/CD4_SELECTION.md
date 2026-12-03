@@ -171,11 +171,13 @@ requires staging a new dataset, which is outside this task.
   that is expected and is not evidence the selection is wrong.
 - **γδ carriage is far worse on the CD4 side than the documented CD8 figure, under a permissive
   rule.** 29,206 of 274,897 CD4 development cells (10.62%) detect ≥1 of TRDC/TRGC1/TRGC2/TRDV1/TRDV2;
-  26,550 of those (90.9%) **also** detect TRAC or TRBC, so the large majority are ambient/dropout
-  noise rather than true γδ T cells. I could not reconcile this against the documented ~8,200 CD8
+  26,550 of those (90.9%) **also** detect TRAC or TRBC. Report that as **transcript
+  co-detection; lineage identity remains unresolved by this check** — co-detection is consistent
+  with ambient signal or dropout, but calling it a false-positive rate would require
+  independently established cell identities and a different denominator. I could not reconcile this against the documented ~8,200 CD8
   figure because the rule behind that number is not stated in the brief — these are not comparable
-  until the rule is pinned. Treat 10.62% as the false-positive rate of the permissive rule, not as a
-  γδ prevalence estimate.
+  until the rule is pinned. Treat 10.62% as what the permissive rule flags, not as a γδ
+  prevalence estimate and not as a measured error rate.
 
 **Last one, a design hazard rather than a data one:** `Lym Tfh CXCL13+` is the nearest CD4 analogue
 of an exhausted/dysfunctional state, and CXCL13 is also the defining marker of CD8 Tex. A CD4

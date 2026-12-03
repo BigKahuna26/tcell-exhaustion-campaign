@@ -164,7 +164,9 @@ Four findings worth carrying forward, none of which were assumed:
 **B13 (found by B7, fixed) — the γδ rule was quoted without its definition.** The brief cited
 "~8,200 cells" while the rule `TRDC >= 2 & TRGC1 + TRGC2 >= 1` lived only in `RECONSTRUCTION.md`,
 so the figure could not be reconciled against any other measurement. A permissive rule on the CD4
-selection flags 10.62%, of which 90.9% also carry TRAC or TRBC. The brief now carries the rule
+selection flags 10.62%; among the cells it flags, 90.9% also carry TRAC or TRBC, which is
+transcript co-detection and not a false-positive rate (that would need independently established
+cell identities and a different denominator). Lineage identity is unresolved by this check. The brief now carries the rule
 beside the number and both figures, labelled as non-comparable.
 
 ## The card-to-export run, and what it found (2026-12-03)

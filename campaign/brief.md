@@ -1,9 +1,14 @@
 # Research brief — tcell-exhaustion-v1
 ## Reconstructing and improving T cell annotation in a pan-cancer atlas, and using it to find regulatory programs
 
-> **Status: Part 1 revised 2026-12-03 to Trenton's written specification.** Part 1 is the
-> scientist's answers; Part 2 is what agents act on. Calibration numbers carried over from the
-> original benchmarks are identified as such at the point of use.
+> **Status: FROZEN for launch, 2026-12-03.** Part 1 was revised to Trenton's written
+> specification and carries two final corrections from his review: Part 1 now states the same rule
+> as Part 2 about failed subsets (a graded score is retained only when the continuous signal
+> independently replicates), and the γδ co-detection figure is described as co-detection rather
+> than a false-positive rate. Part 1 is the scientist's answers; Part 2 is what agents act on.
+> Calibration numbers carried over from the original benchmarks are identified as such at the
+> point of use. `harness/cli.py init` stamps this file's sha256 into the campaign state as
+> `brief_sha256`; editing it after init invalidates the campaign.
 > Anchors: Januszyk et al. 2026 (*Conservation of the tumour microenvironment across organs and
 > species*) — the data; Yoon et al. — the autonomous-campaign precedent; Chung et al. 2026 and
 > Taiji — a methodological starting point, not a target; Masopust et al. 2026 — the naming
@@ -33,9 +38,12 @@ exclusive. No worker is required to run every pairwise comparison.
 
 What we do differently: a population that survives its own replication and separation tests
 advances to regulatory discovery, and its nominated partners become experimental hypotheses for
-the NALM-6 repeated-antigen or BxPC-3 organoid co-culture. A population that does not survive
-stays described as a graded score with its uncertainty intact. **Failing to improve on an external
-benchmark does not by itself commit the lab to anything** — it is one diagnostic among several.
+the NALM-6 repeated-antigen or BxPC-3 organoid co-culture. If a discrete subset fails to
+replicate, **retain a graded score only when the continuous signal independently replicates; if
+neither replicates, reject the proposed refinement.** A graded score is a positive finding about a
+continuum, not a consolation prize for a failed split (Part 2 states the same rule). **Failing to
+improve on an external benchmark does not by itself commit the lab to anything** — it is one
+diagnostic among several.
 
 **2. What would we have to see to believe it?**
 A refinement is kept on evidence about the data, not on agreement with anyone's labels:
@@ -265,8 +273,10 @@ controls leaked, as fractions with denominators.
   label (0.198–0.307). **The rule is `TRDC >= 2 & TRGC1 + TRGC2 >= 1`** (8,231 cells) — quote it
   whenever you quote the number, because a permissive rule gives a very different answer and the
   two are not comparable. Measured: on the CD4 development selection a permissive `>= 1 count of
-  any of TRDC/TRGC1/TRGC2/TRDV1/TRDV2` flags 29,206 of 274,897 cells (10.62%), of which 90.9% also
-  carry TRAC or TRBC — that is the permissive rule's false-positive rate, not a γδ prevalence;
+  any of TRDC/TRGC1/TRGC2/TRDV1/TRDV2` flags 29,206 of 274,897 cells (10.62%). Among the cells it
+  flags, **90.9% also had detectable TRAC or TRBC. Report this as transcript co-detection; lineage
+  identity remains unresolved by this check** — it is not a false-positive rate, which would
+  require independently established cell identities and a different denominator;
   (ii) an all-cell k=15 kNN graph **fragments into 7,404 components**, with 111,168 cells in
   micro-clusters and 97.8% of those from GSE167036 — the authors' sketch step suppresses this
   entirely, so a worker who skips the sketch will see study-specific structure.
