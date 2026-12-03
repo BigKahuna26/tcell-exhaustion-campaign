@@ -167,9 +167,97 @@ so the figure could not be reconciled against any other measurement. A permissiv
 selection flags 10.62%, of which 90.9% also carry TRAC or TRBC. The brief now carries the rule
 beside the number and both figures, labelled as non-comparable.
 
+## The card-to-export run, and what it found (2026-12-03)
+
+One worker was handed card `s3-03` and run end to end on real data. `docs/WORKER_CASE.md` is the
+cycle; `docs/CARD_FEEDBACK.md` is the worker's own list of 9 card defects, 2 of them blockers. This
+was the point of the exercise — none of these were visible from reading the cards.
+
+**B17 — BLOCKER, FIXED. The cards required an empty `direction`; the scorer rejected it.**
+`s3-07` rule 2, prereg C7 and `s3-03` all say to leave `direction` empty where the evidence supports
+no direction, calling an unjustified direction "worse than none". `DIRECTIONS = ("KO", "OE")` did
+not contain `""`, so a card-compliant submission raised **before a single criterion was scored**:
+scorer exit 1, gate exit 1, no per-criterion output. The same submission with a fabricated
+`direction="KO"` scored exit 0 and advanced 3/3. **The gate rewarded exactly the epistemic error it
+was written to prevent**, and the message named the schema rather than the contradiction, so a
+worker on the day would most likely have "fixed" it by inventing a direction. Blocker B6 claimed
+this already worked; it never did. `DIRECTIONS` now includes `""`, with both a pass fixture
+(empty direction accepted) and a defect fixture (bogus direction rejected) — neither existed, which
+is why 22/22 passed before and after.
+
+**B18 — BLOCKER, FIXED. `reference/interactions_human.csv` existed nowhere.** Card `s3-03` requires
+evidence-labelled edges and `load_interactions()` defaulted to that path; the file was in neither
+the repo nor the data root, and `build_interactions.py` could not regenerate it because the five raw
+OmniPath dumps were not staged either. The worker recovered by fetching from omnipathdb.org live —
+**a network dependency on a card that otherwise runs offline, and impossible behind a blocked
+allowlist on Dec 7**. The rebuilt table (514,290 edges, 15 evidence types, retrieved 2026-12-03) and
+`protein_study_bias.csv` (needed by `study_bias_report`, derived from the same missing file) are now
+staged at `$TCELL_DATA/reference/`. `load_interactions()` also no longer takes a bare relative path:
+`resolve_reference()` tries `$TCELL_DATA`, `$CAMPAIGN_REPO`, the repo root and the CWD, and raises
+naming every location tried.
+
+**B19 — SERIOUS, FIXED. `pseudobulk(genes=...)` renormalised against the gene list passed.** The
+matrix was subset **before** the CP10K library size was summed, so a focused panel silently
+renormalised every value against that panel. Measured on identical cells, a 36-gene list vs the
+full 11,247-gene universe: TOX +0.484 vs +1.999, BATF +0.218 vs +2.014, and **STAT3 reversed sign**,
+−0.879 vs +1.783. The worker's first pass at both robustness controls used a short list and both
+appeared to **refute** the population (retention 0.08–0.25); on the full universe the same controls
+retain 0.79–0.96. This is the worst class of defect — it produces plausible numbers, and a collapse
+under a control reads as an honest negative, which is what this campaign rewards, so nothing flags
+it. `genes=` is now a column selection only; the denominator is always the full library.
+`benchmarks/test_interaction_layers.py` asserts subset-invariance exactly. Writing that test also
+surfaced an unrelated crash — every group below `min_cells` raised "need at least one array to
+concatenate" — now an empty frame with the right columns.
+
+**B20 — FIXED. The NOT APPLICABLE machinery was dead code.** `NA_FORBIDDEN` listed
+`cross_study_recurrence`, `separation_from_alternatives`, `no_single_driver`,
+`study_bias_independence`, `annotation_stability` — names that appear nowhere else — while the
+scorer emits `J1_cross_tumour_type` … `J5_annotation_stability`, and `resolve_na()` was **never
+called**. A worker trying to mark a criterion NOT APPLICABLE would have found nothing to mark, and
+the mechanism the preregistration describes at length did nothing. Names aligned, `resolve_na()`
+wired into the advancement path, and missing evidence now raises rather than passing silently.
+
+**B21 — FIXED. The two confidences were never validated.** `s3-07` rule 4 says population and
+mechanism confidence "must not be collapsed"; the scorer checked `falsifier`, both readouts and
+`partner_or_pathway` for emptiness but neither confidence, so both could be blank and pass.
+
+**B22 — FIXED in the cards, by specifying what was left to taste.** The worker showed that
+`reproducibility.csv` never defined what `n_called`/`n_total` count, so two agents would produce
+incomparable J-scores; that `study_bias_control.csv` is named for a permutation that **cannot work
+on a paired design** (permuting study labels leaves every paired delta untouched); that J3 is a
+trivial pass for a per-gene statistic (retention ~1.000 means nothing); that `expression_z` is
+**not computable on a two-population comparison** (z-scoring two states gives ±1 for every gene,
+and its 0.487 composite is defined on Chung criteria that are NOT APPLICABLE there); that the γδ
+rule was not on the card (the permissive reading flags 37.8% of cells, 16× the documented figure);
+and that the 30.6% expressed-edge bound is irreproducible without naming its panel. Prereg section
+5a-bis now defines every unit; card `s3-03` carries the γδ rule, the two-population baseline
+substitution, and the panel behind the number.
+
+**B23 — DOCUMENTED, not a defect. The card's verdict and the gate measure different things.** The
+worker's network **failed** its shuffled-edge null (real 6.9% vs null 10.5%) while 3 of 3
+candidates advanced with every J criterion passing. These are different questions — the gate asks
+whether a candidate regulator is reproducible, the card asks whether the network drawn around it is
+interpretable — and a candidate can be solidly reproducible inside a network that is noise. Card
+`s3-03` now says so explicitly and instructs that the gate's exit code never stand in for the
+card's verdict.
+
+### What the run also confirmed
+
+The biology survived every control: AMI with the published CD8 label (0.100) **exceeded** AMI with
+sample (0.095), study (0.072) and cancer (0.065) — inverting the earlier supervisor precedent where
+donor and tumour type dominated. Effects retained 0.79–0.91 under depth and cell-cycle matching and
+0.95–0.96 without the dominant study. Two independent structural findings: **TOX and BATF have zero
+curated OmniPath edges onto the 30-gene receptor panel**, and PRDM1 has exactly one (TGFBR2, one
+source, zero PMIDs, no differential signal) — the same blindness the prereg documents for chromatin
+regulators, now shown for the canonical exhaustion TFs. The method extension returned a **credible
+negative** (no measurable difference, p = 0.135 against a rewired-edge null), reported with the
+caveat that the baseline itself has no signal against the Baxter screen.
+
 ## Still open
 
-Nothing. B4, B5 and B7 closed 2026-12-03; see above.
+Nothing blocking. B4, B5, B7 closed and B17-B23 resolved on 2026-12-03; see above.
+
+Carried as known limits, not blockers: J3 is uninformative for a per-gene statistic (labelled as such in the report rather than silently passed); the γδ rule reproduces to +5.6% (8,689 vs the documented 8,231) and the gap is unexplained; donor identity is not resolvable across studies in Januszyk, so `sample` is a declared proxy and every donor count is an upper bound.
 
 ## Also found, unrelated to the acceptance test
 

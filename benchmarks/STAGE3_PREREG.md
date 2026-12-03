@@ -138,6 +138,42 @@ of that cancer and is not penalised for failing to generalise beyond it.
 well-replicated population carrying a speculative partner is a reportable
 combination, not a failure.
 
+### 5a-bis. What the submission tables count — not a matter of taste
+
+J1-J5 are the advancement criteria, so their units cannot be left to each worker. Two submissions
+making different reasonable choices produce J-scores that cannot be compared.
+
+**`reproducibility.csv`** — one row per `(candidate, group_type, group)`. `group_type` is one of
+`tumour_type`, `donor`, `study`, `sample`.
+- **`n_total` = the number of replication units of that group_type's finest available level inside
+  the group** — for a paired design, the paired samples in that group.
+- **`n_called` = how many of those `n_total` units show the effect with the overall sign.**
+- **`n_cells` is descriptive only** and is never a denominator; the scorer does not use it for J1
+  or J2. A per-cell count is not a replication count.
+- **Each group appears once.** If one donor or study contributed through several contrasts,
+  aggregate them into a single row before scoring — the scorer raises on a repeated group, because
+  two rows for one patient inflate independent replication and make `n_called` ambiguous.
+- **Where the atlas has no donor column**, say so and use `sample` as a declared proxy. Report it
+  as an upper bound on independent donors: if any patient contributed more than one sample, the
+  true donor count is lower and the staged data cannot rule that out.
+
+**`study_bias_control.csv`** — the null must match the design. For an unpaired comparison, permute
+study labels. **For a within-sample paired design, permuting study labels leaves every paired delta
+untouched**, so the statistic barely moves and a real effect fails for the wrong reason; use the
+paired label-flip null that holds donor and study fixed. State which null you ran. The column names
+describe a study-label permutation; the criterion is "the call is independent of study volume", and
+the latter governs.
+
+**`defining_gene_dropout.csv` (J3)** — J3 asks whether the candidate is a restatement of the subset
+definition. That is a real test for a module-, regulon- or signature-based statistic, where the
+defining genes are inside the statistic. **For a per-gene statistic — a single TF's own expression
+— removing other genes changes nothing, and a retained fraction near 1.0 is a trivial pass, not
+evidence.** When your statistic is per-gene, say so and report instead the test that carries the
+same meaning: that the candidate separates the populations after the defining genes are removed
+*from the population definition itself*, i.e. re-derive the populations without them and re-measure.
+A J3 pass whose retention is ~1.000 on a per-gene statistic must be labelled as uninformative in
+the report.
+
 ### 5b. Chung calibration — optional, non-gating
 
 Runnable **only** where the chosen comparison contains a TEXterm-like and a

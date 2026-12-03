@@ -215,6 +215,54 @@ def case_empty_falsifier(tmp):
     return run_gate(d), 1, "falsifier is empty"
 
 
+def case_empty_direction_is_accepted(tmp):
+    """The card REQUIRES an empty direction where evidence supports none -- it must pass.
+
+    Found by running card s3-03 end to end: the worker followed s3-07 rule 2, left `direction`
+    empty on all three rows, and the scorer raised before scoring anything (exit 1). The card,
+    the brief and blocker B6 all said empty was allowed; only the scorer disagreed.
+    """
+    d = copy_clean(tmp)
+    def mangle(rows):
+        for r in rows[1:]:
+            r[4] = ""
+        return rows
+    rewrite(os.path.join(d, "hypotheses.csv"), mangle)
+    return run_gate(d), 0, ""
+
+
+def case_bogus_direction_still_rejected(tmp):
+    d = copy_clean(tmp)
+    def mangle(rows):
+        rows[1][4] = "KNOCKDOWN"
+        return rows
+    rewrite(os.path.join(d, "hypotheses.csv"), mangle)
+    return run_gate(d), 1, "direction outside"
+
+
+def case_empty_population_confidence(tmp):
+    """s3-07 rule 4 says the two confidences must not be collapsed; neither was validated."""
+    d = copy_clean(tmp)
+    hdr = open(os.path.join(d, "hypotheses.csv")).readline().strip().split(",")
+    i = hdr.index("population_confidence")
+    def mangle(rows):
+        rows[1][i] = ""
+        return rows
+    rewrite(os.path.join(d, "hypotheses.csv"), mangle)
+    return run_gate(d), 1, "population_confidence is empty"
+
+
+def case_criterion_marked_not_applicable(tmp):
+    """All five J criteria are NA_FORBIDDEN: absent evidence fails, it does not skip."""
+    d = copy_clean(tmp)
+    path = os.path.join(d, "annotation_stability.csv")
+    with open(path, newline="") as fh:
+        rows = list(csv.reader(fh))
+    with open(path, "w", newline="") as fh:
+        csv.writer(fh).writerow(rows[0])          # header only: no stability evidence at all
+    return run_gate(d), 1, ""
+
+
 def case_duplicate_candidate_id(tmp):
     d = copy_clean(tmp)
     with open(os.path.join(d, "regulator_calls.csv"), "a", newline="") as fh:
@@ -276,6 +324,10 @@ CASES = [
     ("DEFECT duplicate candidate_id", case_duplicate_candidate_id),
     ("DEFECT submission directory does not exist", case_missing_submission_dir),
     ("DEFECT same donor counted twice as independent replication", case_same_donor_counted_twice),
+    ("CONTROL empty direction (card s3-07 rule 2) is accepted", case_empty_direction_is_accepted),
+    ("DEFECT direction outside the vocabulary", case_bogus_direction_still_rejected),
+    ("DEFECT population_confidence left empty", case_empty_population_confidence),
+    ("DEFECT annotation_stability evidence absent entirely", case_criterion_marked_not_applicable),
 ]
 
 

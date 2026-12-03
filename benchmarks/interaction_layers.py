@@ -70,6 +70,7 @@ retrieval date is carried in every row of the frozen reference and in
 """
 from __future__ import annotations
 
+import os
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -167,6 +168,36 @@ def validate_edge_table(df: pd.DataFrame, require_subset_test: bool = False) -> 
 
 # ---------------------------------------------------------------- loading
 
+def resolve_reference(path):
+    """Find a reference table whose default is written as a repo-relative path.
+
+    The big reference tables do not live in git -- `interactions_human.csv` is 66 MB -- so they
+    are staged under $TCELL_DATA instead, and a bare relative default only worked when the
+    process happened to run from the repo root with the file present. Tried in order:
+    an absolute path as given, $TCELL_DATA/<path>, $CAMPAIGN_REPO/<path>, <repo root>/<path>,
+    then the path relative to the current directory. Raises naming every location tried, because
+    "No such file" on a bare relative path tells a worker nothing about where it should have been.
+    """
+    if os.path.isabs(path):
+        if os.path.exists(path):
+            return path
+        raise FileNotFoundError("reference table not found at %s" % path)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tried = []
+    for root in (os.environ.get("TCELL_DATA"), os.environ.get("CAMPAIGN_REPO"),
+                 os.path.dirname(here), os.getcwd()):
+        if not root:
+            continue
+        cand = os.path.join(root, path)
+        tried.append(cand)
+        if os.path.exists(cand):
+            return cand
+    raise FileNotFoundError(
+        "reference table %r not found. Tried: %s. Large reference tables are staged under "
+        "$TCELL_DATA/reference/, not committed to the repo; export TCELL_DATA or pass an "
+        "absolute path." % (path, "; ".join(tried)))
+
+
 def load_interactions(path="reference/interactions_human.csv", evidence_types=None,
                       genes=None, both_partners_in_genes=True, min_references=0):
     """Load the frozen OmniPath-derived edge table.
@@ -184,7 +215,7 @@ def load_interactions(path="reference/interactions_human.csv", evidence_types=No
         and resource-derived edges can legitimately have 0 PMIDs, so a nonzero value
         here silently removes whole resources - it is off by default.
     """
-    df = pd.read_csv(path, low_memory=False)
+    df = pd.read_csv(resolve_reference(path), low_memory=False)
     df["pmids"] = df["pmids"].fillna("")
     df["sources"] = df["sources"].fillna("")
     if evidence_types is not None:
@@ -397,7 +428,13 @@ def pseudobulk(adata, donor_key, subset_key, genes=None, min_cells=20,
     """Per-donor x subset pseudobulk, log1p counts-per-10k. Donor is the replicate.
 
     Sums raw counts over the cells of each (donor, subset) group, normalises each group
-    to 10,000 counts and log1p-transforms. Groups with fewer than ``min_cells`` cells are
+    to 10,000 counts and log1p-transforms.
+
+    ``genes`` SELECTS OUTPUT COLUMNS ONLY. The CP10K denominator is always the full library
+    size over every gene in ``adata``, so passing a focused panel returns the same values as
+    passing nothing and slicing the result. This was not true before 2026-12-03: the denominator
+    was the sum over the supplied genes, so a short list renormalised every value against itself
+    and could reverse the sign of a per-gene effect. Groups with fewer than ``min_cells`` cells are
     dropped: below roughly 20 cells a pseudobulk profile is dominated by the few cells in
     it and the per-donor correlation that the subset test computes becomes a measure of
     sampling noise.
@@ -414,9 +451,15 @@ def pseudobulk(adata, donor_key, subset_key, genes=None, min_cells=20,
     import scipy.sparse as sp
     X = adata.layers[layer] if layer else adata.X
     var = list(adata.var_names)
+    keep = None
     if genes is not None:
+        # Record the columns but DO NOT subset X yet. CP10K's denominator is the library size,
+        # which is the sum over ALL genes; subsetting first would renormalise every value against
+        # whatever list the caller passed. Measured on identical cells, a 36-gene panel vs the
+        # full 11,247-gene universe: TOX +0.484 vs +1.999, BATF +0.218 vs +2.014, and STAT3
+        # REVERSED SIGN, -0.879 vs +1.783. That silently turned a surviving population into an
+        # apparent refutation, and the numbers looked plausible either way.
         keep = [i for i, g in enumerate(var) if g in set(genes)]
-        X = X[:, keep]
         var = [var[i] for i in keep]
     obs = adata.obs
     d = obs[donor_key].astype(str).to_numpy()
@@ -436,10 +479,22 @@ def pseudobulk(adata, donor_key, subset_key, genes=None, min_cells=20,
         sl = Xc[m]
         tot = np.asarray(sl.sum(axis=0)).ravel()
         nz = np.asarray((sl > 0).sum(axis=0)).ravel() / n
-        cp10k = tot / max(tot.sum(), 1) * 1e4
+        lib = max(tot.sum(), 1)              # library size over ALL genes, before any subsetting
+        if keep is not None:
+            tot, nz = tot[keep], nz[keep]
+        cp10k = tot / lib * 1e4
         rows.append(np.log1p(cp10k))
         dets.append(nz)
         meta.append((don, sub, n))
+    if not rows:
+        # Every group fell below min_cells. Return empty frames with the right columns rather
+        # than letting np.vstack raise "need at least one array to concatenate", which says
+        # nothing about the cause.
+        idx = pd.MultiIndex.from_arrays([[], []], names=["donor", "subset"])
+        pb = pd.DataFrame(np.empty((0, len(var))), index=idx, columns=var)
+        info = pd.DataFrame(columns=["donor", "subset", "n_cells"])
+        info.attrs["detect"] = pd.DataFrame(np.empty((0, len(var))), index=idx, columns=var)
+        return pb, info
     idx = pd.MultiIndex.from_tuples([(m[0], m[1]) for m in meta], names=["donor", "subset"])
     pb = pd.DataFrame(np.vstack(rows), index=idx, columns=var)
     info = pd.DataFrame(meta, columns=["donor", "subset", "n_cells"])

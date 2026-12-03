@@ -27,6 +27,11 @@ Before interpreting any new CD8 population, show it is not an artefact of the tw
 the CD8 selection, and the 7,404-component graph fragmentation (97.8% GSE167036) that appears when
 the authors' sketch step is skipped.
 
+**The γδ rule is `TRDC >= 2 & TRGC1 + TRGC2 >= 1`** (8,231 cells). Use it as written and quote it
+with the number. The threshold is load-bearing, not decorative: TRDC is detected at low level in αβ
+T cells, so the obvious permissive reading — any γδ transcript — flags 134,016 cells (37.8%), 16×
+as many, and would lead you to conclude the CD8 selection is unusable.
+
 ## The method extension — the part of this card that is not optional
 
 Scoring regulons and overlaying known protein interactions would satisfy the letter of a
@@ -37,6 +42,13 @@ an existing regulatory method**, and report it whether or not it worked:
 2. **Compare it against a simple baseline on the same available data** — the baselines are in
    `benchmarks/stage3_baselines.csv`; `expression_z` is the one to beat and it is cheap, so a more
    elaborate method that loses to it has learned something worth reporting.
+   **If your comparison has only two populations, `expression_z` is not computable** — it z-scores
+   mean expression across states, which with two states is ±1 for every gene and carries no
+   ranking information, and its 0.487 composite is defined on the Chung C1/C3 criteria that are
+   NOT APPLICABLE without a TEXterm/TRM pair. In that case use the **paired standardised mean
+   difference** (per-sample paired delta between the two arms, standardised) as the baseline, so
+   every two-population submission uses the same one and the C8 results stay comparable. Declare
+   the substitution either way.
 3. **Ablate your own layer.** Remove the interaction layer you added and re-run. Report what changes.
    `interaction_layers.layer_ablation` does this for any scoring function.
 4. **Answer the question in those terms:** does adding TF partners, signalling proteins or
@@ -85,8 +97,11 @@ subset-specific on its own, and a changed co-expression is **not** evidence of a
 interaction. State what each significant row licenses and what it does not.
 
 One bound to report before interpreting anything: on the reference substrate only **203 of 664**
-prior edges touching the inhibitory-receptor panel (30.6%) had both partners detectably expressed.
-Compute the equivalent number for your own panel and comparison — it caps everything downstream.
+prior edges had both partners detectably expressed (30.6%). That denominator is **edges with at
+least one partner in the 9-gene inhibitory subset of the receptor panel** (PDCD1, HAVCR2, LAG3,
+TIGIT, CTLA4, BTLA, CD160, CD244, VSIR) — not the full 30-gene panel, which gives a different
+number. Name the panel you used beside your own figure, because the fraction is meaningless
+without it, and compute the equivalent for your comparison: it caps everything downstream.
 
 ## Operating rules
 
@@ -105,6 +120,23 @@ direction **only where the evidence supports one**. State names follow
 `campaign/state_vocabulary.csv` needs a marker-level definition in `analyst_supplied` or submit
 refuses the payload.
 
+## The card's verdict and the gate measure different things — on purpose
+
 Verdict DISCOVERY (SUPPORTED = a network whose shuffled-edge null is empty or near-empty, carrying
 communities with coherent and separately testable biology, plus a method-extension result —
 positive or negative — that was compared against a baseline and ablated).
+
+`benchmarks/score3_januszyk.py` checks **none of those**. It scores J1-J5 and the hypothesis schema
+on individual candidates. The two can disagree, and a worked case exists: a run whose network
+failed its shuffled null (real 6.9% vs null 10.5%) still had 3 of 3 candidates advance with every J
+criterion passing. **That is not a contradiction to resolve by picking one.** The gate asks whether
+a *candidate regulator* is reproducible; the card asks whether your *network* is interpretable. A
+candidate can be solidly reproducible while the network you drew around it is noise.
+
+So: report both, and never let the gate's exit code stand in for the card's verdict. If your
+shuffled null fails, say so in the report and draw no communities — even when the gate passes you.
+
+Note also that `regulatory_map.csv` and `method_extension.json` are required deliverables that **no
+scorer reads**. Their only gate interaction is a hazard: the gate scans every CSV in the submission
+directory for verdict-like column names, so a map carrying a `status` or `conclusion` column fails
+the whole submission.

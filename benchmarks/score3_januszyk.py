@@ -46,7 +46,10 @@ import sys
 SCORER_VERSION = "J1.0"
 
 GROUP_TYPES = ("tumour_type", "donor", "study")
-DIRECTIONS = ("KO", "OE")
+DIRECTIONS = ("KO", "OE", "")   # "" is VALID and expected: card s3-07 rule 2 requires the
+                                # direction be left empty where the evidence supports none, and
+                                # an unjustified direction is worse than no direction. Rejecting
+                                # "" made the card's own instruction unsubmittable.
 # Trenton's two in vitro systems. Perturb-seq framing from Chung is deliberately absent: the
 # hypotheses have to be testable in the assays this lab runs.
 ASSAYS = ("NALM6_repeated_antigen", "BxPC3_organoid")
@@ -94,8 +97,13 @@ NA_ELIGIBLE = {
     "chung_calibration": "no TEXterm-like and TRM-like pair in the chosen comparison",
 }
 # Criteria that may NEVER be NA: absent evidence is a failure, not an exemption.
-NA_FORBIDDEN = ("cross_study_recurrence", "separation_from_alternatives",
-                "no_single_driver", "study_bias_independence", "annotation_stability")
+# These are the keys this scorer actually emits. They were previously spelled
+# "cross_study_recurrence", "separation_from_alternatives", "no_single_driver",
+# "study_bias_independence", "annotation_stability" -- names that appear nowhere else in the
+# codebase, so resolve_na() matched nothing and the whole NOT APPLICABLE mechanism the
+# preregistration describes at length was dead code on the advancement path.
+NA_FORBIDDEN = ("J1_cross_tumour_type", "J2_cross_donor_and_study", "J3_defining_gene_dropout",
+                "J4_study_bias_control", "J5_annotation_stability")
 
 
 def resolve_na(crit):
@@ -198,13 +206,26 @@ def score(submission_dir, thresholds_path):
         if _f(r, "n_called") > _f(r, "n_total"):
             raise ScoringError("reproducibility.csv: n_called > n_total (candidate %s, group %s)"
                                % (r["candidate_id"], r["group"]))
-    bad_dir = sorted({r["direction"] for r in tables["hypotheses.csv"]} - set(DIRECTIONS))
+    bad_dir = sorted({str(r["direction"]).strip() for r in tables["hypotheses.csv"]}
+                     - set(DIRECTIONS))
     if bad_dir:
-        raise ScoringError("hypotheses.csv has direction outside %s: %s" % (list(DIRECTIONS), bad_dir))
+        raise ScoringError(
+            "hypotheses.csv has direction outside %s: %s. An empty direction is allowed and is the "
+            "correct entry where the evidence supports no perturbation direction."
+            % ([d for d in DIRECTIONS if d], bad_dir))
     bad_assay = sorted({r["assay"] for r in tables["hypotheses.csv"]} - set(ASSAYS))
     if bad_assay:
         raise ScoringError("hypotheses.csv has assay outside %s: %s" % (list(ASSAYS), bad_assay))
     for r in tables["hypotheses.csv"]:
+        # s3-07 rule 4: the two confidences are separate values and must not be collapsed.
+        # They were not validated at all, so both could be blank and still pass.
+        for c in ("population_confidence", "mechanism_confidence"):
+            if not str(r.get(c) or "").strip():
+                raise ScoringError(
+                    "hypotheses.csv: %s is empty for candidate %s. Population confidence and "
+                    "mechanism confidence are separate judgements and both are required -- a "
+                    "well-replicated population carrying a speculative partner is the expected "
+                    "case, not a missing value." % (c, r["candidate_id"]))
         for c in ("falsifier", "predicted_molecular_readout", "predicted_cell_state_readout",
                   "partner_or_pathway"):
             if not str(r.get(c) or "").strip():
@@ -305,7 +326,15 @@ def score(submission_dir, thresholds_path):
                      "patients and are not independent replication"),
         }
 
-        adv = all(crit[k]["pass"] for k in crit)
+        # Enforce the NA rules on the advancement criteria. All five are NA_FORBIDDEN, so a
+        # submission marking any of them NOT APPLICABLE raises here rather than silently
+        # skipping a criterion. resolve_na() was previously never called.
+        counted, not_applicable, missing = resolve_na(crit)
+        if missing:
+            raise ScoringError(
+                "candidate %s has no value for %s; absent evidence fails a criterion, it does "
+                "not skip it" % (cid, ", ".join(sorted(missing))))
+        adv = all(counted[k]["pass"] for k in counted)
         per[cid] = {"regulator": [r for r in calls if r["candidate_id"] == cid][0]["regulator"],
                     "subset": [r for r in calls if r["candidate_id"] == cid][0]["subset"],
                     "criteria": crit, "evidence_independence": crit_independence,
