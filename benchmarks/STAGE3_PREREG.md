@@ -303,10 +303,14 @@ disease model Chung used.
 `reference/baxter_epi_reference.csv` holds the in vivo CRISPR screen from
 Baxter et al., *Immunity* 56:1320-1340 (2023), doi 10.1016/j.immuni.2023.05.008
 (Wherry lab) - 226 epigenetic regulators scored in LCMV Armstrong (acute) and
-Clone 13 (chronic) at days 8 and 15, 904 Z-scores. 218 map to human orthologs via
-Ensembl; 2 are unresolved (`Actr`, `Hgfl1` - ambiguous symbols, left unmapped
-rather than guessed) and 2 are corrected spreadsheet typos, flagged in
-`ortholog_evidence` (`Cebbp`->CREBBP, `Ss18I1`->SS18L1).
+Clone 13 (chronic) at days 8 and 15, 904 Z-scores. 223 of the 226 entries map to a human
+ortholog via Ensembl Compara, and those collapse to **220 unique human symbols** -
+the scoring universe - because the panel contains four synonym pairs entered
+twice (Kat2b/Pcaf, Gcn5/Kat2a, Mll1/Kmt2a, Ash1l/Ash1L), flagged in
+`duplicate_screen_entry`. Three are unmapped and left unmapped rather than
+guessed: `Actr` (truncated), `Hgfl1` (not in mouse nomenclature) and `Cebbp`
+(**not** Crebbp - Crebbp is a separate screen entry). One case variant is
+corrected and flagged in `ortholog_evidence` (`Ss18I1`->Ss18l1 = SS18L1).
 
 The Armstrong arm is the control for general fitness: `chronic_selective` means
 Z >= 1 in Clone 13 and < 1 in Armstrong. Eight genes qualify at day 15 — ARID2,
@@ -324,11 +328,11 @@ ARID2 is rank 1 of 226.
 Motif-based regulon inference is **structurally blind** to most of these genes.
 Measured on the frozen reference run:
 
-| | count | of 218 mapped |
+| | count | of 220 unique human symbols |
 |---|---|---|
 | in the SCENIC TF universe (`allTFs_hg38.txt`) | 50 | 23% |
 | with a regulon in the reference run | 10 | 5% |
-| **chronic-selective hits with a regulon** | **0** | **0%** |
+| **chronic-selective hits with a regulon** | **0 of 8** | **0%** |
 
 ARID2, PBRM1 and BRD7 are not even in the motif TF universe. A method built on
 motif-pruned regulons cannot recover the screen's answer no matter how well it is
@@ -338,7 +342,7 @@ that is the point of including them.
 
 ### The criteria
 
-Scored over the 218 human-mapped screened genes as the universe, never over all
+Scored over the 220 unique human symbols as the universe, never over all
 genes. A method is credited only for genes it actually scored; coverage is
 reported alongside every value.
 
@@ -349,7 +353,7 @@ universe. Report the p-value, the fold enrichment and the overlap.
 **E2 - Continuous concordance.** Spearman correlation between the method's
 exhaustion-selectivity statistic and `delta_chronic_minus_acute_d15`, over the
 screened genes it scores. This is the primary epigenetic criterion: it uses all
-218 genes, needs no threshold, and is not distorted by the small positive set.
+220 symbols, needs no threshold, and is not distorted by the small positive set.
 Report with a permutation null over gene labels.
 
 **E3 - Complex coherence.** Whether the method's modules or communities place
