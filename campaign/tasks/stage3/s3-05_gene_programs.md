@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Gene programs across CD8 subsets: what the regulons do, beyond the TFs that drive them"
 [flags]
+source_task_ids = ["s3-01"]
 requires_validation = true
 requires_novelty = true
 +++

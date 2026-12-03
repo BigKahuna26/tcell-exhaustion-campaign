@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Epigenetic remodeller networks and programs across CD8 states"
 [flags]
+source_task_ids = ["s3-01"]
 requires_validation = true
 requires_novelty = true
 +++

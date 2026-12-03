@@ -12,13 +12,15 @@ Three baselines, mirroring the three Stage 2 baselines:
 
 Each writes a submission directory consumable by score3.py.
 """
+import os
 import json, os, sys
 import numpy as np
 import pandas as pd
 import scanpy as sc
 import anndata as ad
 
-DATA = "/Users/trentoncampos/Documents/tcell-exhaustion-data"
+DATA = os.environ.get("TCELL_DATA",
+                      "/Users/trentoncampos/Documents/tcell-exhaustion-data")
 ZHENG = f"{DATA}/benchmarks/GSE156728/GSE156728_CD8T_development.h5ad"
 SEED = 20261207
 N_PERM = 200

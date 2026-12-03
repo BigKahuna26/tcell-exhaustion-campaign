@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "TF -> receptor regulatory map over the frozen inhibitory and costimulatory panel"
 [flags]
+source_task_ids = ["s3-01"]
 requires_validation = true
 requires_novelty = true
 +++

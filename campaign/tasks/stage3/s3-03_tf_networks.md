@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Regulatory networks for a chosen comparison, and one method extension you must evaluate"
 [flags]
+source_task_ids = ["s3-01"]
 requires_validation = true
 requires_novelty = true
 +++

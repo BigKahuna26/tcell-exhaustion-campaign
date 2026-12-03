@@ -29,6 +29,35 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from harness import engine, schemas  # noqa: E402
 from harness.engine import Campaign, HarnessError  # noqa: E402
 
+
+def _load_campaign_env():
+    """Load KEY=VALUE lines from an untracked `.campaign_env` at the repo root.
+
+    Some agent runners execute every terminal command in a FRESH shell, so an `export` or a
+    `conda activate` from one command is gone by the next and `$CAMPAIGN_STATE` arrives empty.
+    Rather than require shell configuration that may not be read, the CLI loads its own settings.
+
+    Real environment variables always win, so an explicit export still overrides the file and
+    nothing here can silently redirect a run that set its own paths. Values are not expanded or
+    shell-evaluated; `~` at the start of a path is expanded, nothing else is.
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, ".campaign_env")
+    if not os.path.exists(path):
+        return
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            if k and k not in os.environ:
+                os.environ[k] = os.path.expanduser(v) if v.startswith("~") else v
+
+
+_load_campaign_env()
+
 try:
     import tomllib
 except ImportError:  # python < 3.11

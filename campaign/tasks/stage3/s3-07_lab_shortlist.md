@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Evidence-ranked shortlist of genes to test in the lab co-cultures"
 [flags]
+source_task_ids = ["s3-06"]
 requires_validation = true
 requires_novelty = true
 +++

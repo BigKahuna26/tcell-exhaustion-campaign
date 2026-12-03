@@ -14,6 +14,12 @@ canonical_states_sha256 = "benchmarks/canonical_states.csv"
 canonical_maps_sha256 = "benchmarks/canonical_maps.csv"
 canonical_prior_sha256 = "benchmarks/canonical_prior.csv"
 baselines_sha256 = "benchmarks/baselines.csv"
+# Stage 3. The advancement scorer and its thresholds are frozen for the same reason the Stage 2
+# scorer is: a bar that can move after results exist is not a bar. stage3_thresholds.csv carries a
+# written rationale per value, and score3_januszyk.py refuses to run without it.
+stage3_scorer_sha256 = "benchmarks/score3_januszyk.py"
+stage3_thresholds_sha256 = "benchmarks/stage3_thresholds.csv"
+stage3_prereg_sha256 = "benchmarks/STAGE3_PREREG.md"
 
 [config]
 max_revisions = 2

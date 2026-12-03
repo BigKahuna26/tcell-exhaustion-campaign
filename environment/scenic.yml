@@ -1,0 +1,31 @@
+# pySCENIC environment, SEPARATE FROM tcell-campaign ON PURPOSE.
+#   mamba env create -f environment/scenic.yml && conda activate scenic
+# pySCENIC 0.12.1 pins numpy < 2, which is incompatible with the main stack's numpy 2.4.6.
+# Do not merge the two; agents switch interpreters instead, by absolute path:
+#   /path/to/conda/envs/scenic/bin/python
+#
+# Verified on macOS arm64, 2026-12-03. Three measured traps, all documented in
+# benchmarks/STAGE3_PREREG.md section 8:
+#   1. pyscenic 0.12.1 needs an `np.object` shim on numpy >= 1.24.
+#   2. dask.distributed cannot bind sockets in a sandbox, so arboreto.algo.grnboost2 and
+#      prune2df's default backend fail. Use benchmarks/grnboost_local.py and pass
+#      client_or_address="custom_multiprocessing".
+#   3. df2regulons stalls beyond 35 minutes; build regulons from the pruned (TF, MotifID)
+#      table instead, and pickle prune2df output rather than writing parquet.
+# multiprocessing_on_dill is sdist-only and its PyPI fetch fails TLS in-sandbox; the pipeline
+# writes its own shim re-exporting stdlib multiprocessing on a fork context.
+name: scenic
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.11
+  - numpy=1.26.4            # hard pin: pyscenic 0.12.1 is incompatible with numpy 2.x
+  - pandas=2.3.3
+  - scanpy=1.11.5
+  - dask=2026.11.0
+  - loompy=3.0.8
+  - setuptools=80.10.2      # ctxcore imports pkg_resources; setuptools >= 81 removes it
+  - pip
+  - pip:
+      - pyscenic==0.12.1
+      - ctxcore==0.2.0
+      - arboreto==0.1.6

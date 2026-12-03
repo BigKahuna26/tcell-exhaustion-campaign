@@ -10,3 +10,6 @@ campaign-state/
 .lock
 *.tmp*
 benchmarks/memory_dilution_pools.csv
+
+# local machine paths; see .campaign_env.example
+.campaign_env

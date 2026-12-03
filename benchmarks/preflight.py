@@ -117,7 +117,11 @@ def main():
     if not frozen:
         chk("FROZEN.sha256", False, "not found (run from the campaign repo)", required=False)
     else:
-        base = os.path.dirname(frozen)
+        # FROZEN.sha256 entries are REPO-ROOT relative ("benchmarks/score.py"), but this script
+        # lives in benchmarks/, so resolving against the file's own directory looked for
+        # benchmarks/benchmarks/score.py and reported NOT READY on a healthy repo.
+        frozen_dir = os.path.dirname(frozen)
+        roots = [os.path.dirname(frozen_dir), frozen_dir]
         bad = []
         for line in open(frozen):
             line = line.strip()
@@ -125,8 +129,9 @@ def main():
                 continue
             parts = line.split()
             digest, rel = parts[0], parts[-1].lstrip("*")
-            fp = os.path.join(base, rel)
-            if not os.path.exists(fp):
+            fp = next((os.path.join(r, rel) for r in roots
+                       if os.path.exists(os.path.join(r, rel))), None)
+            if fp is None:
                 bad.append(f"{rel} missing")
             else:
                 h = hashlib.sha256(open(fp, "rb").read()).hexdigest()

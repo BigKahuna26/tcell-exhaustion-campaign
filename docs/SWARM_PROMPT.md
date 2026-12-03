@@ -61,15 +61,48 @@ You are a <ROLE> agent with id <ID> on branch <BRANCH> of the tcell-exhaustion c
   export TCELL_PY=<TCELL_PY>
   export NUMBA_CACHE_DIR=/tmp/numba_cache_$USER MPLCONFIGDIR=/tmp/mpl_$USER
   conda activate tcell-campaign     (if that fails: use $TCELL_PY wherever a command says python)
+NOTE: in Antigravity every terminal command runs in a FRESH shell, so an export or conda activate
+from one command is gone by the next. These are already in ~/.zshenv; if `echo $CAMPAIGN_STATE`
+comes back empty, re-run the exports in the SAME command as the work, or use $TCELL_PY directly.
 Read AGENTS.md, then harness/roles/<ROLE>.md. Then loop:
   python harness/cli.py next --role <ROLE> --agent <ID> --branch <BRANCH>
   do exactly what the packet says, writing outputs only into its files_dir;
   submit with the packet's submit_with command; if it answers ok:false, fix every problem and resubmit;
-  if next answers "wait", wait 60 s and retry (at most 10 times); stop when next answers "none".
+  if next answers "wait" or "none", STOP and go idle. Do not run shell sleep loops; a waiting agent
+  costs nothing and the coordinator will wake you.
 Long jobs: python harness/cli.py heartbeat --task <task> --agent <ID> --branch <BRANCH> at least hourly.
+
+POSTING TO THE SWARM BOARD: the board is PUBLIC -- every other agent reads it, including the ones
+reviewing your work. Post ONLY one line, exactly `<ID> <task_id> <state>`. Never post numbers,
+findings, verdicts, interpretations or reasoning to the board. Blind review is the point: a
+supervisor who has already read your conclusion cannot independently reach a different one, and a
+leaked finding silently converts an independent check into a confirmation. Everything substantive
+goes in your submission payload, which only your reviewer sees.
+
+NETWORK: the terminal sandbox blocks outbound network. For literature and database lookups use
+Antigravity's own `search_web` and the installed Science plugin skills (pubmed-database,
+literature-search-europepmc, literature-search-openalex, literature-search-biorxiv,
+string-database), NOT shell curl or Python HTTP calls, which will fail or hang on approval.
+
 You have no other instructions. Do not read other agents' conversations or files unless your packet names them.
 ```
 Roles: worker, supervisor, validator, novelty, curator, editor, triage, judge.
+
+## 3b. Coordinator settings that matter in Antigravity
+
+- **Spawn agents with `workspace: "inherit"`**, not `"share"` or `"branch"`. Workers never edit
+  repo files — every output goes under `$CAMPAIGN_STATE` — so per-agent git worktrees buy nothing
+  and 20+ of them is pure overhead.
+- **Spawn a FRESH agent (new id, never a reused conversation) for every independent reviewer role**
+  — supervisor, validator, novelty, judge. Reusing a worker's conversation for its own review
+  destroys the independence the role exists to provide, and the harness cannot detect it.
+- **Use the `schedule` tool for periodic checks and the 14:15 / 14:30 cutoffs**, and react to board
+  updates. Antigravity agents are event-driven; shell `sleep` loops burn a turn and a quota slot
+  doing nothing.
+- **Whitelist the out-of-workspace paths before the day starts**: `$TCELL_DATA`, `$CAMPAIGN_STATE`
+  and the conda env directory all live outside the repo, and the default terminal sandbox allows
+  only the workspace, `/tmp` and Antigravity's scratch dir. Unwhitelisted, every worker command
+  either fails or blocks on a manual approval, which ends unattended operation.
 
 ## 4. Mapping to Antigravity features
 | Antigravity | campaign |

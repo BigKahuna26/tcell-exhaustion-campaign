@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Cross-cancer and donor replication of every Stage 3 call on this branch"
 [flags]
+source_task_ids = ["s3-02", "s3-03", "s3-04", "s3-05"]
 requires_validation = true
 +++
 Take the TF calls, network edges, receptor edges and programs produced by s3-02 to s3-05 on this branch and try to break them by resampling. This task owns the two robustness criteria for the whole stage; it does not generate its own candidates.

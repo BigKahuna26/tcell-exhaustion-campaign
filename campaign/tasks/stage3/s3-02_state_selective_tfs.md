@@ -4,6 +4,7 @@ stage = 3
 kind = "analysis"
 title = "Which regulators are selective for the populations you chose to compare"
 [flags]
+source_task_ids = ["s3-01"]
 requires_validation = true
 requires_novelty = true
 +++

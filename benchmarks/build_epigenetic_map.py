@@ -8,11 +8,13 @@ Both are reported with a permutation null.
 Baxter's screen is FUNCTIONAL PERTURBATION data; PBAF here is a positive control for the
 METHOD, not a discovery target.
 """
+import os
 import pandas as pd, numpy as np, json, pathlib, itertools, collections, sys, os, re
 sys.path.append(os.getcwd())
 import interaction_layers as il
 
-DATA = pathlib.Path("/Users/trentoncampos/Documents/tcell-exhaustion-data")
+DATA = pathlib.Path(os.environ.get("TCELL_DATA",
+                    "/Users/trentoncampos/Documents/tcell-exhaustion-data"))
 OUT = pathlib.Path("reference")
 rng = np.random.default_rng(0)
 

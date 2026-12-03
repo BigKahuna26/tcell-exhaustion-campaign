@@ -1,0 +1,9 @@
+# Copy to `.campaign_env` at the repo root and edit. The CLI loads it automatically, so these
+# survive runners that start a fresh shell for every command. Real exported variables win.
+TCELL_DATA=/Users/trentoncampos/Documents/tcell-exhaustion-data
+CAMPAIGN_STATE=~/campaign-state-dec7
+CAMPAIGN_REPO=/absolute/path/to/this/checkout
+TCELL_PY=/Users/trentoncampos/.claude-science/conda/envs/tcell-campaign/bin/python
+SCENIC_PY=/Users/trentoncampos/.claude-science/conda/envs/scenic/bin/python
+NUMBA_CACHE_DIR=/tmp/numba_cache_tc
+MPLCONFIGDIR=/tmp/mpl_tc

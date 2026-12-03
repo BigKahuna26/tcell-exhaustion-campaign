@@ -103,10 +103,22 @@ day, give it the full-tier tasks.
 |---|---|---|---|
 | **1 Reproduce** | reproduce published numbers from Januszyk 2026 (and Zheng 2021, ProjecTILs) | `literature/reproduction_targets.csv` gold values, 10% / 0.5% tolerance | >= 6 accepted incl. s1-01, s1-03, s1-05, 1 filed report |
 | **2 Benchmark** | seven competing annotation methods (s2-01..s2-07) | the **frozen** scorer `benchmarks/score.py`, seven criteria, sealed validation labels; baselines in `benchmarks/baselines.csv` | >= 4 accepted method results, each carrying a `score.json` from the frozen scorer, 1 filed report |
-| **3 Discover** | TF and receptor programme discovery modelled on Chung 2026 (s3-01..s3-07) | the **pre-registered** criteria C1-C7 in `benchmarks/STAGE3_PREREG.md`, against `reference/chung_tf_reference.csv` | 1 filed discovery report per branch, then the judge tournament |
+| **3 Discover** | regulatory discovery on comparisons the analyst chooses (s3-01..s3-08) | the **pre-registered** criteria in `benchmarks/STAGE3_PREREG.md`: advancement on the Januszyk-internal **J1-J5**, scored by `benchmarks/score3_januszyk.py` against `benchmarks/stage3_thresholds.csv` | 1 filed discovery report per branch, then the judge tournament |
 
-Stage 3 is pre-registered, not frozen-scored: there is no automatic scorer, so the criteria live in the task
-cards and the validator and judge enforce them. The seven cards are a dependency chain, not a menu:
+Stage 3 **does** have an automatic scorer — `benchmarks/score3_januszyk.py`, enforced by
+`campaign/gates/stage3_gate.py` (27 regression cases). Advancement is decided on J1-J5, which are
+internal to Januszyk; **no result has to reproduce any external reference list to advance.** The
+Chung C1/C3 comparison survives as optional, non-gating calibration and is NOT APPLICABLE wherever
+the chosen comparison has no TEXterm-like and TRM-like pair, which is every Januszyk comparison by
+default. `benchmarks/score3.py` is retained as a wiring check only, reached solely inside
+`chung_diagnostic()`.
+
+The analyst chooses the comparison; there is no fixed axis. The eight cards are a dependency chain,
+not a menu, and the chain is now **enforced** through `source_task_ids` in each card's frontmatter
+(`s3-02`-`s3-05` and `s3-08` consume `s3-01`; `s3-06` consumes `s3-02`-`s3-05`; `s3-07` consumes
+`s3-06`). Until `s3-01` is accepted, `sources_settled()` refuses every other Stage 3 claim —
+previously all eight were claimable in parallel and workers would have started before `A` and `W`
+existed:
 
 1. **s3-01 TF activity inference** builds the TF x sample activity matrix `A` and the TF -> target matrix `W`,
    plus the >= 100-permutation null that criterion C2 needs, plus the list of ground-truth TFs that gene
@@ -130,7 +142,7 @@ If `submit` starts returning `Box 2:` problems, that is the gate working, not an
 ## 3. Timeline
 | clock | phase | operator actions | exit criterion / fallback |
 |---|---|---|---|
-| 09:00-09:30 | check-in | boot; export `TCELL_DATA`, `CAMPAIGN_STATE` (a new folder, e.g. `~/campaign-state-dec7`) and `CAMPAIGN_REPO`; `python harness/selftest.py`; `python data/scripts/check_manifest.py --fast`; `python harness/cli.py init --campaign-dir campaign`; `caffeinate -dims &` | `status` shows 25 tasks, open stage 1 |
+| 09:00-09:30 | check-in | boot; export `TCELL_DATA`, `CAMPAIGN_STATE` (a new folder, e.g. `~/campaign-state-dec7`) and `CAMPAIGN_REPO`; `python harness/selftest.py`; `python data/scripts/check_manifest.py --fast`; `python harness/cli.py init --campaign-dir campaign`; `caffeinate -dims &` | `status` shows 27 tasks, open stage 1 |
 | 09:30-10:00 | opening remarks | ask the Google team: model, per-user quota, max parallel agents, whether /swarm is enabled; set staffing | staffing numbers written down |
 | 10:00 | **launch Stage 1** | paste `docs/SWARM_PROMPT.md` into /swarm; the coordinator staffs workers on s1-01...s1-08 and supervisors as results land; s1-90 waits for its sources automatically | first submissions within about 25 min (dry run: 21 min for s1-01) |
 | 10:00-11:30 | Stage 1 runs | check `status` every 10 min; act only on infrastructure problems | `gate --stage 1` passes (6 accepted incl. s1-01, s1-03, s1-05). If not by 11:45, read the gate's `problems`. Every released Stage 1 follow-up holds the gate, so triage releases only follow-ups that change a Stage 2 decision |
