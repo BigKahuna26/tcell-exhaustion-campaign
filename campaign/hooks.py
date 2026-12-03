@@ -6,6 +6,8 @@ on_worker_submit(task, payload, files_dir, task_dir) -> list of problems (empty 
     benchmarks/score.py is run on them and score.json is written next to the result; the worker's verdict must
     agree with the frozen adoption rule (SUPPORTED only if adopted). A disagreement is returned as a problem that
     shows the scores, so the worker learns its score only by submitting, never by tuning against it.
+  * every stage: the Box 2 gate (box2_problems) -- a cell-population name that is not in
+    campaign/state_vocabulary.csv must carry a marker-level definition in analyst_supplied.
 gate_plugin(campaign, stage, accepted_tasks) -> list of problems
   * stage 2: every accepted method task carries a score.json produced by the frozen scorer.
 """
@@ -53,6 +55,7 @@ def on_worker_submit(task, payload, files_dir, task_dir):
     # Stage 1 reproduces papers and may read every staged file (s1-06 reproduces Zheng 2021 across all cancers).
     # From Stage 2 on, workers develop methods and findings: validation data is for the scorer and validators only.
     problems = ["leakage: " + h for h in _leaks(files_dir)] if int(task.get("stage", 1)) >= 2 else []
+    problems += box2_problems(payload)   # Masopust Box 2: invented state names need a marker definition
     if task.get("kind") != "method" or problems:
         return problems
     cfg = json.load(open(os.path.join(os.path.dirname(os.path.dirname(str(task_dir))), "config.json")))
@@ -112,4 +115,139 @@ def gate_plugin(campaign, stage, accepted):
             p.append("%s has no score.json" % t["id"]); continue
         if want and json.load(open(s)).get("scorer_sha256") != want:
             p.append("%s was scored with a different scorer" % t["id"])
+    return p
+
+
+# --- Box 2 gate -------------------------------------------------------------------------------
+# Masopust et al. 2026 (Nat Rev Immunol 26:298-313) Box 2: state in the methods the criteria by which
+# each named cell population is defined. Their single-cell example defines a progenitor-exhausted
+# population as the CD8 cells in a cluster with elevated TCF7, PDCD1 and CXCR5. This gate enforces that
+# for every submission: a population name that is not in campaign/state_vocabulary.csv (the ten frozen
+# canonical states plus the published Masopust / Chung / Januszyk / benchmark-dataset labels) must be
+# defined at marker level in analyst_supplied, or submit refuses the payload. docs/nomenclature.md s6.
+#
+# Detection is deliberately narrow, because a false positive costs an agent a submit round trip:
+#   * the token must look like a T-cell population name AND carry a lowercase letter after the first
+#     character (so gene symbols and acronyms -- TOX, TCF7, TNFRSF9, TCGA -- never match; an ALL-CAPS
+#     invented name is the known blind spot, and AGENTS.md rule 9 covers it in prose);
+#   * it must sit within POP_WINDOW characters of a population word ("cells", "cluster", "state", ...);
+#   * a trailing "-like" is stripped before lookup, so "Tpex-like" resolves to the published tpex;
+#   * ordinary English words that begin with a capital T are stop-listed.
+# Scanned fields: summary, replication_structure, findings[].claim/.evidence, verdict.value/.reason,
+# artifacts[].description. Not scanned: commands_run, scripts, followups, analyst_supplied itself.
+
+POP_WINDOW = 80
+_POP_CONTEXT = re.compile(r"cell|cluster|state|subset|population|compartment|phenotype|lineage|annotat", re.I)
+_NAME_TOKEN = re.compile(r"\b(?:CD[48][._ -]?)?T[A-Za-z][A-Za-z0-9]{0,11}(?:[-_.][A-Za-z0-9+]{1,12}){0,3}\+?")
+_GENE_TOKEN = re.compile(r"\b[A-Z][A-Z0-9]{2,9}\b")
+_METHODS_ACRONYMS = {"RNA", "DNA", "UMI", "UMAP", "PCA", "TSNE", "AUC", "AUROC", "CSV", "GEO", "GSE", "SCENIC",
+                     "ATAC", "HVG", "KNN", "ARI", "NMI", "ASW", "CPM", "TPM", "LOO", "CI", "SD", "SEM", "ECDF"}
+_ENGLISH_T = {
+    "the", "this", "that", "these", "those", "then", "than", "there", "their", "they", "them", "thus",
+    "though", "through", "throughout", "therefore", "thereby", "thereafter", "to", "too", "two", "three",
+    "total", "type", "types", "typical", "typically", "test", "tests", "tested", "testing", "table", "tables",
+    "taken", "taking", "term", "terms", "terminal", "terminally", "transcript", "transcripts", "transcription",
+    "transcriptional", "training", "trained", "train", "transfer", "transferred", "true", "truth", "tumour",
+    "tumor", "tumours", "tumors", "tissue", "tissues", "time", "times", "top", "together", "threshold",
+    "thresholds", "task", "tasks", "tool", "tools", "track", "tracked", "trend", "trends", "technical",
+    "technique", "techniques", "temporal", "tend", "tends", "theory", "thin", "thinned", "thinning",
+    "tolerance", "took", "topic", "translate", "translation", "treatment", "treatments", "treated", "trial",
+    "trials", "trivial", "try", "trying", "turn", "turned", "twice", "twenty", "toward", "towards", "tuning",
+    "tuned", "takes", "take", "tally", "target", "targets", "targeted", "ten", "text",
+}
+
+
+def _norm_name(tok):
+    """Fold a population name to a comparison key: lowercase, punctuation-free, no trailing '-like'."""
+    t = tok.strip().lower().rstrip("+")
+    for suf in ("-like", "_like", " like", "like"):
+        if t.endswith(suf) and len(t) > len(suf) + 1:
+            t = t[: -len(suf)]
+            break
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def _vocabulary_rows():
+    import csv
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state_vocabulary.csv")
+    return [r["name"] for r in csv.DictReader(open(p)) if r.get("name")]
+
+
+def published_vocabulary():
+    """Normalised keys of every published population name (campaign/state_vocabulary.csv)."""
+    return {_norm_name(n) for n in _vocabulary_rows()}
+
+
+def _mask_published(text):
+    """Blank out published names, longest first, so a sub-token of one cannot be flagged.
+
+    Without this, "CD8.c14.Tex.TCF7" (a Zheng meta.cluster) scans as the sub-token "Tex.TCF7".
+    Boundaries are alphanumeric-aware, so masking "tex" does not eat the "Tex" of an invented
+    "Texglyco". Replacement keeps the original length, so offsets into the text stay valid.
+    """
+    for name in sorted(_vocabulary_rows(), key=len, reverse=True):
+        pat = r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])"
+        text = re.sub(pat, lambda m: " " * len(m.group(0)), text, flags=re.I)
+    return text
+
+
+def _scanned_text(payload):
+    out = [payload.get("summary") or "", payload.get("replication_structure") or ""]
+    v = payload.get("verdict") or {}
+    out += [v.get("value") or "", v.get("reason") or ""]
+    for f in payload.get("findings") or []:
+        out += [f.get("claim") or "", f.get("evidence") or ""]
+    for a in payload.get("artifacts") or []:
+        out.append(a.get("description") or "")
+    return [t for t in out if t]
+
+
+def _defined_names(payload):
+    """{normalised name: True} for analyst_supplied entries that give >= 2 marker genes, Box 2 style."""
+    defined = {}
+    for e in payload.get("analyst_supplied") or []:
+        text = " ".join(str(e.get(k) or "") for k in ("what", "why_not_staged", "verifiable_how"))
+        markers = {g for g in _GENE_TOKEN.findall(text) if g not in _METHODS_ACRONYMS}
+        for tok in _NAME_TOKEN.findall(_mask_published(text)):
+            defined.setdefault(_norm_name(tok), False)
+            if len(markers) >= 2:
+                defined[_norm_name(tok)] = True
+    return defined
+
+
+def box2_problems(payload):
+    """Masopust Box 2: every invented population name needs a marker-level definition. [] = pass."""
+    vocab = published_vocabulary()
+    defined = _defined_names(payload)
+    undefined, no_markers = {}, {}
+    for raw in _scanned_text(payload):
+        text = _mask_published(raw)
+        for m in _NAME_TOKEN.finditer(text):
+            tok = m.group(0)
+            body = tok.split("/")[-1]
+            if not re.search(r"[a-z]", body[1:]):          # gene symbols / acronyms are all upper case
+                continue
+            key = _norm_name(tok)
+            if key in vocab or key in _ENGLISH_T or tok.lower() in _ENGLISH_T:
+                continue
+            if _norm_name(re.sub(r"^CD[48][._ -]?", "", tok)) in _ENGLISH_T:
+                continue
+            window = text[max(0, m.start() - POP_WINDOW): m.end() + POP_WINDOW]
+            if not _POP_CONTEXT.search(window):
+                continue
+            if key not in defined:
+                undefined[tok] = True
+            elif not defined[key]:
+                no_markers[tok] = True
+    p = []
+    for tok in sorted(undefined):
+        p.append("Box 2: %r is not in campaign/state_vocabulary.csv and has no definition in "
+                 "analyst_supplied. Masopust 2026 Box 2 asks that every named cell population be defined "
+                 "in the methods; add an analyst_supplied entry naming %r with at least two markers and "
+                 "their direction (e.g. 'TCF7+, PDCD1+, CXCR5+'), or use a published name "
+                 "(docs/nomenclature.md)." % (tok, tok))
+    for tok in sorted(no_markers):
+        p.append("Box 2: %r is described in analyst_supplied but without a marker-level definition. "
+                 "Give at least two gene or protein markers with direction; 'a cluster with a high "
+                 "exhaustion score' is not a definition (docs/nomenclature.md section 6)." % tok)
     return p

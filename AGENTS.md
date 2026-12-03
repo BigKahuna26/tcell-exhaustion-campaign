@@ -87,6 +87,17 @@ and the curator records it with the knowledge entry.
 8. Do not modify `data/`, `benchmarks/score.py`, `benchmarks/*.csv`, the split file, or anything
    under `$TCELL_DATA`. Their hashes are stamped into the campaign at `init`; a mismatch invalidates
    every result scored with them.
+9. **Name a cell population and you must define it (Masopust 2026, Box 2).** If your submission uses a
+   population name that is not in `campaign/state_vocabulary.csv` — the ten frozen canonical states plus
+   the published Masopust, Chung, Januszyk, Zheng, GSE286827, GSE266919, GSE179994 and ProjecTILs labels —
+   the submission must define it at marker level in `analyst_supplied`: the name, plus at least two gene or
+   protein markers with direction, in the style of Masopust's own single-cell example ("the cells in a
+   cluster distinguished by elevated TCF7, PDCD1 and CXCR5"). "The cluster with the highest exhaustion
+   score" is not a definition. The submit hook enforces this at every stage and refuses the payload
+   otherwise (`campaign/hooks.py`, `box2_problems`; run `python campaign/check_box2_gate.py` to see it
+   fire). The four vocabularies and where the benchmark's ten states are coarser than the published
+   definitions are in `docs/nomenclature.md`; read it before inventing a name. Rule 6 still applies on
+   top: defining a name makes it legible, it does not make it real.
 
 ## 5. Where things go
 - Your outputs: the packet's `files_dir` (inside `$CAMPAIGN_STATE`), nowhere else.
