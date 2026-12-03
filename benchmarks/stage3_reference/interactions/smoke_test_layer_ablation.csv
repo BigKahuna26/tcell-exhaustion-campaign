@@ -1,0 +1,7 @@
+removed_layer,n_edges_in_subset,n_q10,n_p05,n_panel_genes_hit,n_panel_genes_p05,delta_n_q10,delta_n_p05,delta_n_panel_genes_hit,delta_n_panel_genes_p05,rate_p05,delta_rate_p05
+<none: full model>,203,0.0,12.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0591,0.0
+physical_binding,112,0.0,3.0,0.0,2.0,0.0,-9.0,0.0,-3.0,0.0268,-0.0323
+ligand_receptor,201,0.0,12.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0597,0.0006
+phosphorylation,192,0.0,12.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0625,0.0034
+shared_complex,164,0.0,9.0,0.0,4.0,0.0,-3.0,0.0,-1.0,0.0549,-0.0042
+tf_target,143,0.0,12.0,0.0,5.0,0.0,0.0,0.0,0.0,0.0839,0.0248

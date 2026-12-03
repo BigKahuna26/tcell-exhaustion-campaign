@@ -1,95 +1,125 @@
 # Research brief — tcell-exhaustion-v1
-## Autonomous Agentic Discovery of T Cell Exhaustion Programs Across Human Cancers
+## Reconstructing and improving T cell annotation in a pan-cancer atlas, and using it to find regulatory programs
 
-> **Status: DRAFT — awaiting Trenton's read.** Part 1 was rewritten by the agent on 2026-12-03 from
-> Trenton's research-topic notes, this session's measured results, and his stated priorities
-> (epigenetic remodellers; reduced state sets are acceptable). **He has not yet read or corrected it**,
-> and the harness template's rule stands: a brief nobody read has steered campaigns before. Treat the
-> scientific judgements in Part 1 as the agent's reconstruction until he signs off. Part 2 is
-> generated from Part 1 and is what agents act
-> on. The campaign is built on four papers: Januszyk et al. 2026 (the atlas), Yoon et al. (the
-> autonomous-campaign precedent), Chung et al. 2026 Nature 651:1077 (TF programming, the Stage 3
-> template) and Masopust et al. 2026 (the nomenclature all state names follow).
+> **Status: Part 1 revised 2026-12-03 to Trenton's written specification.** Part 1 is the
+> scientist's answers; Part 2 is what agents act on. Calibration numbers carried over from the
+> original benchmarks are identified as such at the point of use.
+> Anchors: Januszyk et al. 2026 (*Conservation of the tumour microenvironment across organs and
+> species*) — the data; Yoon et al. — the autonomous-campaign precedent; Chung et al. 2026 and
+> Taiji — a methodological starting point, not a target; Masopust et al. 2026 — the naming
+> standard. See `docs/references.md`.
 
 # PART 1 — the scientist's answers
 
 **1. What are we asking, and what would we do differently depending on the answer?**
-Two linked questions. First: can CD8 exhaustion states be annotated well enough, across human
-cancers, to support regulatory analysis? The Januszyk atlas resolves 1,582,907 lymphoid cells into
-11 subpopulations of which only three are CD8 states (GZMB+, GZMK+, ISG15+) — no progenitor-exhausted
-class and no tissue-resident class. Second, conditional on the first: which transcription factors and
-**chromatin regulators** are selectively active in terminal exhaustion versus residency, and which
-receptors do they control?
+Can we reconstruct and improve the annotation of **all T cells in the Januszyk tumour atlas**, and
+then use those annotations to discover which regulatory programs and protein partners distinguish
+biologically relevant T cell populations?
 
-The two are not independent, and that is the point of the campaign. Measured on the frozen reference
-baseline, the TEXterm-versus-TRM contrast that Chung's entire result rests on **cannot be formed on
-the Januszyk labels at all** — there is no TEX class and no TRM class, so criteria C1 and C3 return
-NOT ASSESSABLE. Annotation is not a warm-up for the regulatory analysis; it is the rate-limiting step.
+CD4 and CD8 are both in scope, and workers may identify further T cell subsets. The **first deep
+analysis** is CD8 exhaustion — progenitor-exhausted, effector-like exhausted and terminally
+exhausted. Those are starting hypotheses, not a required partition: workers may split or merge
+populations, name states the atlas does not, or conclude that a continuous transition describes
+some cells better.
 
-What we do differently: if a method beats the published labels and the baselines on the pre-registered
-scorer, we adopt it as the lab's annotation workflow and run its labels through Stage 3 to prioritise
-transcription factors, chromatin regulators and inhibitory receptors for Perturb-seq, as Chung did
-with 19 TFs. If a better annotation unlocks C1/C3 where the published labels could not, that gain is
-attributable to the annotation and is itself the result. If nothing beats the published labels or the
-simple baselines, that is the answer, and the lab keeps its effort on protein-level measurement.
+There is no single organizing comparison. **Terminal exhaustion versus tissue-resident memory is
+not the axis of this campaign.** Every annotated T cell population in the atlas is eligible as a
+comparator, and each contrast must be chosen for a stated biological reason. For an effector-like
+exhausted candidate the informative comparisons are against conventional cytotoxic effectors — to
+test whether the candidate is only capturing cytotoxicity — and against progenitor- and terminally
+exhausted cells, to establish what distinguishes it *within* exhaustion. Residency is examined
+where it is informative, and **a residency program may overlap an exhaustion state**; they are not
+exclusive. No worker is required to run every pairwise comparison.
+
+What we do differently: a population that survives its own replication and separation tests
+advances to regulatory discovery, and its nominated partners become experimental hypotheses for
+the NALM-6 repeated-antigen or BxPC-3 organoid co-culture. A population that does not survive
+stays described as a graded score with its uncertainty intact. **Failing to improve on an external
+benchmark does not by itself commit the lab to anything** — it is one diagnostic among several.
 
 **2. What would we have to see to believe it?**
-A method wins only on a pre-registered scorer, on data it never saw during development, and only if it
-beats the published labels and the baselines. Stage 2 uses `benchmarks/score.py` (scorer 2.0) against
-three baselines; Stage 3 uses `benchmarks/score3.py` (scorer 3.0) against four, scored on criteria
-C1-C7 and E1-E3 fixed in `benchmarks/STAGE3_PREREG.md` before launch. Every threshold that decides
-something is computed by a gate script in `campaign/gates/`, from a fixed-schema CSV the worker
-produces; no worker writes its own verdict. A biological finding needs a donor- or sample-level effect
-in at least three independent studies, survival of a statistical validator trying to break it,
-replication in held-out studies or an external cohort, and a literature check.
+A refinement is kept on evidence about the data, not on agreement with anyone's labels:
+- it is **defined on development studies, the definition is frozen, and it recurs in untouched
+  studies** without being redefined;
+- it is separable from its **nearest biological alternatives on both sides**, using evidence
+  beyond the genes that defined it;
+- technical confounders are excluded, and **no single donor or study carries the result**;
+- a discrete subset describes the data better than a continuous transition — and where both
+  explanations fit, that uncertainty is **preserved**. "We cannot distinguish these; here is the
+  graded score" is a valid accepted outcome.
 
-Two numbers calibrate expectations, both measured here and both in the pre-registration. The simple
-expression baseline recovers 15 of Chung's 34 TEXterm single-taskers (24 of 34 on Chung's own pairwise
-criterion); the full SCENIC pipeline recovers 3, because only 11 of the 34 ever obtain a regulon. A
-sophisticated method is not assumed to be a better one.
+**The replication standard matches the claim.** A pan-cancer claim needs cross-cancer support. A
+cancer-specific claim is tested in independent cohorts of that cancer, and is not penalised for
+failing to generalise beyond it.
+
+**Confidence in a population and confidence in a proposed mechanism are tracked separately.** A
+well-replicated population may carry a speculative partner, and that combination is reportable as
+long as the two confidences are not merged.
 
 **3. What would make us throw a result away?**
-Cells used as replicates; one study or one donor driving the effect; signature circularity; depth,
-mitochondrial or sorting confounds; any use of validation labels during development; a "novel" state
-that is a known Tpex/Tex/memory marker under a new name; mechanism claimed from transcripts; a state
-name used without a marker-level definition (Masopust Box 2, enforced by `campaign/hooks.py`); and any
-C1/C3 number produced from a surrogate contrast where the substrate has no TEX-like and TRM-like pair.
-A recall figure obtained by calling most of the TF universe selective is not a result: `score3.py`
-voids C1 above a 40% call rate, because Chung called 34 of 695.
+Cells treated as replicates; one study or donor carrying the effect; circularity, where the genes
+that defined a group are then used to test it; depth, mitochondrial or sorting confounds;
+validation data touched during development; a "novel" state that is a known state under a new
+name; mechanism asserted from transcripts alone; a state name used without a marker-level
+definition (Masopust Box 2, enforced in `campaign/hooks.py`); a numeric claim with no command in
+`commands_run`; and a perturbation direction asserted where the evidence does not support one —
+**direction is optional and must be earned**.
 
-**4. What do we already know is in there?** (positive controls) — see Part 2, Controls. The
-pre-registered regulatory positive controls are Chung's 34 TEXterm and 20 TRM single-taskers
-(`reference/chung_tf_reference.csv`) and, for the chromatin layer, PBAF — ARID2, PBRM1 and BRD7 are
-the top chronic-selective hits in the Baxter screen and are the paper's own conclusion
-(`reference/baxter_epi_reference.csv`).
+**4. What do we already know is in there?** (positive controls) — see Part 2, Controls. For the
+chromatin layer the pre-registered **method** control is PBAF: ARID2, PBRM1 and BRD7 are the top
+chronic-selective hits in the Baxter screen and must return as one complex. Chung's TF tables are
+a **wiring check only**. Neither is a discovery target and neither gates anything.
 
-**5. What do we know is not in there?** (negative controls) — see Part 2, Controls. Every criterion
-carries a null built by the method's own procedure under permuted labels, not a null borrowed from
-another method; handing one method another's null file made a random baseline appear to pass.
+Stage 1's own control is sharper, and was measured here: following the published methods, GZMB+
+and GZMK+ **best-match the same cluster in every configuration tried**, while the pipeline agrees
+with itself at ARI 0.783 across sketch seeds. The published three-state CD8 partition does not
+reproduce from its own deposit — which is why no stage requires agreeing with it.
 
-**6. Where is the data and what must nothing touch?** Only published, openly licensed data (the
-hackathon rule). Data tiers and benchmark sets are staged read-only under `$TCELL_DATA` with md5s in
-`data/manifest.csv`. The development/validation split (`data/januszyk_split_v1.csv`, sha256 in
-`data/januszyk_split_v1.sha256.txt`), both benchmark scorers (`benchmarks/score.py`,
-`benchmarks/score3.py`), the pre-registration (`benchmarks/STAGE3_PREREG.md`), the two reference
-tables under `reference/` and **every script under `campaign/gates/`** are frozen before the campaign
-runs; their hashes are stamped into campaign state at `init`. A task that edits a gate script, a
-scorer, a reference table or the pre-registration is rejected, and any result depending on it is void.
-Sealed labels (`$TCELL_DATA/benchmarks/_sealed/`, anything matching `truth*.csv*`) are never read by
-any worker for any reason.
+**5. What do we know is not in there?** (negative controls) — see Part 2, Controls. Every
+criterion carries a null generated by the submitting method's own procedure; a null borrowed from
+another method is void, because that mistake once made a random baseline appear to pass.
+
+**6. Where is the data and what must nothing touch?** Only published, openly licensed data.
+Tiers and benchmark sets are staged read-only under `$TCELL_DATA` with md5s in
+`data/manifest.csv`. Frozen before the campaign runs, with hashes stamped into campaign state at
+`init`: the development/validation split, both scorers, the pre-registration, the reference tables
+under `reference/`, and **every script under `campaign/gates/`**. A task that edits any of them is
+rejected and any result depending on it is void. Sealed labels
+(`$TCELL_DATA/benchmarks/_sealed/`, anything matching `truth*.csv*`) are never read by any worker
+for any reason.
+
+**7. The acceptance test for this brief.**
+> A worker identifies an effector-like exhausted population that reproduces in held-out tumour
+> studies and is distinguishable from conventional effectors and terminally exhausted cells. The
+> worker nominates a plausible chromatin or signalling partner that could explain its regulatory
+> program. **Can the population advance to regulatory discovery, and the partner advance as an
+> experimental hypothesis, even if agreement with another paper's labels does not improve and no
+> TEXterm–TRM comparison was performed? The answer must be yes.**
+
+Any card, scorer requirement or stage gate that would answer "no" is a defect. Known defects
+against this test are listed in `docs/BLOCKERS.md`.
 
 ---
 
 # PART 2 — what the agents act on
 
 ## The question
-Januszyk et al. (Nature 2026) integrated 12.9 million human cells from 190 public datasets and 42
-cancers and annotated 1,582,907 lymphoid cells into 11 subpopulations, of which only three are CD8 T
-cell states: GZMB+ ("tumour-reactive exhausted"), GZMK+ and ISG15+ ("IFN-primed"). This campaign asks
-(i) whether that annotation reproduces, (ii) which analytical representation best resolves CD8
-exhaustion states — measured, not asserted — and (iii) what biology the better representation reveals
-that the coarse one hides. Zheng et al. (Science 2021) already resolved CD8 states and exhaustion
-transition paths across 21 cancers; every stage-3 claim must say what it adds beyond that work.
+Januszyk et al. integrated 12.9 million human cells from 190 public datasets across 42 cancers and
+annotated 1,582,907 lymphoid cells into 11 subpopulations, of which three are CD8 T cell states:
+GZMB+, GZMK+ and ISG15+. There is no progenitor-exhausted and no tissue-resident class.
+
+This campaign asks (i) whether that T cell annotation can be reconstructed from expression,
+(ii) which representation better resolves biologically relevant T cell populations — measured, not
+asserted — and (iii) what regulatory programs and protein partners distinguish those populations.
+
+**Scope is all T cells, CD4 and CD8.** The first deep analysis is CD8 exhaustion: progenitor,
+effector-like and terminally exhausted. These are starting hypotheses. Workers may split or merge
+populations, propose states the atlas does not name, or report a continuous transition.
+
+**There is no fixed organizing comparison.** Any annotated T cell population may serve as a
+comparator, and every contrast must carry a stated biological reason for that comparator. Residency
+may be examined where informative and **may overlap an exhaustion state**. Running every pairwise
+comparison is not required and is not rewarded.
 
 ## What a hit looks like
 - **Stage 1 (reproduce):** a published number is reproduced if it lands within 10% (fold changes,
@@ -103,19 +133,21 @@ transition paths across 21 cancers; every stage-3 claim must say what it adds be
   cells "Tpex" at least 10 percentage points more often than memory cells (separation >= 0.10; never
   calling Tpex scores 0). No baseline passes this (benchmarks/CALIBRATION.md, benchmark v2). A
   continuous representation can win; it is scored through the same interface.
-- **Stage 3 (discover):** scored by the frozen `benchmarks/score3.py` (scorer 3.0, hash in campaign
-  state) on the criteria fixed in `benchmarks/STAGE3_PREREG.md` — C1-C7 for transcription factors and
-  receptors, E1-E3 for chromatin regulators — against four published baselines
-  (`benchmarks/stage3_baselines.csv`). The bar to beat is `expression_z`, composite 0.487; the frozen
-  SCENIC reference baseline scores below it. **PASS/FAIL is computed by `campaign/gates/stage3_gate.py`
-  from the submission's fixed-schema CSVs; a worker never writes its own verdict**, and the gate fails
-  closed on a missing file, a missing column, an empty table or two tasks producing the same filename.
-  On top of the score, a finding is a hit only if it is CONFIRMED by a statistical validator, holds at
-  the donor/sample level in at least three independent studies, replicates in held-out studies/cancers
-  or an external benchmark cohort, and is NOVEL or PARTIALLY_KNOWN by the novelty checker. Each
-  criterion's null must come from the submitting method's own procedure under permuted labels.
-  Where the substrate has no TEX-like and TRM-like pair, C1/C3 are reported NOT ASSESSABLE and never
-  estimated from a surrogate (`benchmarks/STAGE3_PREREG.md` section 10).
+- **Stage 3 (discover):** scored by `benchmarks/score3_januszyk.py` on evidence internal to this
+  atlas: cross-study recurrence of a frozen definition, separation from the nearest biological
+  alternatives using evidence beyond the defining genes, absence of a single-donor or single-study
+  driver, independence from study-volume bias, and stability across annotation variants. **The
+  replication standard matches the claim** — a pan-cancer claim needs cross-cancer support; a
+  cancer-specific claim is tested in independent cohorts of that cancer and is not penalised for
+  failing to generalise beyond it.
+  **The Chung TEXterm–TRM comparison is an optional calibration**, available where compatible data
+  exist. Where a selected comparison lacks that pair, the Chung-specific criteria are marked
+  `NOT APPLICABLE` — not zero, not failed — and the discovery is judged on evidence appropriate to
+  its own biological question. PASS/FAIL is computed by `campaign/gates/stage3_gate.py` from
+  fixed-schema CSVs with no verdict column; the gate fails closed on a missing file, missing
+  column, empty table or two files of the same name. Each criterion's null must come from the
+  submitting method's own procedure. **Confidence in the population and confidence in the proposed
+  mechanism are reported separately and never merged.**
 
 ## What disqualifies a result (supervisors and validators enforce these literally)
 1. Cells treated as independent replicates for any p-value or CI.

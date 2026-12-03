@@ -1,0 +1,5 @@
+metric,self_agreement,vs_deposited_seed0,vs_deposited_seed7
+label_accuracy,0.8325,0.5263,0.5264
+ARI,0.7826,0.3552,0.3638
+cluster_partition_ARI,0.7822,,
+lineage_accuracy,0.9255,0.7302,0.7274

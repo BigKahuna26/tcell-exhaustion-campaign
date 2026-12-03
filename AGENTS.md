@@ -54,7 +54,17 @@ The packet carries the campaign brief: the hit criteria, disqualifiers and contr
 Metadata CSV: read with `pd.read_csv(path, low_memory=False)` (C engine; empty fields become NaN), or with
 `pyarrow.csv` and explicit `null_values` (as s1-01's `reproduce_st8.py` does). With pandas
 `engine="pyarrow"` and `dtype=str`, empty fields become the literal string "None", a silent extra category.
-The CSV has no `split` column: join `$TCELL_DATA/januszyk2026/metadata/januszyk_split_v1.csv` on `study`.
+The CSV has no `split` column: join
+`$TCELL_DATA/januszyk2026/metadata/januszyk_split_v1.csv` on **`(study, cancer)`**, never on
+`study` alone.
+
+> **Corrected 2026-12-03 — this line previously said `study`, which is wrong.** The file has
+> 206 rows over 190 distinct studies, because 10 studies span more than one cancer. Joining on
+> `study` alone duplicates rows (inflating the atlas from 12,855,771 to 13,189,066) and, for
+> four studies, **assigns the wrong split**: GSE123813, GSE125449, GSE151530 and GSE189903 are
+> each `validation_study` for one cancer and `validation_cancer` for another. A study-only join
+> can therefore silently move a validation cell into development. Verify after merging that the
+> row count is unchanged and that no cell has more than one `split`.
 From Stage 2 on, filter to development BEFORE looking (`a = a[a.obs["split"] == "development"]`): a cross-tab
 over the whole tier already shows validation labels. Reading an evaluation file's gene names (`var` index), e.g. to
 choose a shared gene universe, is allowed; its cells and `obs` are opened only by your frozen method.
