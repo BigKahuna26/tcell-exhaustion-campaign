@@ -1,0 +1,4 @@
+run,role,cells_analysed,grn_cells,n_regulons,states,focal_status,C1_recall,C1_recovered,C1_n_truth,C2_empirical_p,C3_auroc_fixed,C3_auroc_covered,C4_frac_replicating,C5_frac_surviving,tf_tf_edges,tf_tf_null_edges,glasso_alpha,alpha_zero_null,leiden_communities,tf_receptor_edges
+gse156728,primary,74145,25178,182,TEM;TEX;TK;TM;TRM;naive,ok,0.08823529411764706,BATF;EOMES;IRF8,34.0,0.009900990099009901,0.5588235294117647,0.6090909090909091,0.9787234042553191,0.8936170212765957,2446,459,0.03,0.08,8,40
+januszyk,secondary_published_labels,342343,12000,219,CD8_GZMB;CD8_GZMK;CD8_ISG15,"NOT ASSESSABLE: focal states ['TEX', 'TRM'] absent from the label set ['CD8_GZMB', 'CD8_GZMK', 'CD8_ISG15']",,,,,,,,,3062,688,0.03,0.06,8,44
+januszyk_surrogate,secondary_surrogate_contrast_NOT_a_C1_or_C3_score,342343,12000,219,CD8_GZMB;CD8_GZMK;CD8_ISG15,ok,0.0,,34.0,1.0,0.32941176470588235,0.2,,,3062,688,0.03,0.06,8,44

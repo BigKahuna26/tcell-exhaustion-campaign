@@ -1,0 +1,16 @@
++++
+id = "s3-03"
+stage = 3
+kind = "analysis"
+title = "TF-TF association networks and communities for the protective-versus-dysfunctional contrast"
+[flags]
+requires_validation = true
+requires_novelty = true
++++
+Build TF-TF association networks per context (at minimum `tex` and `trm`) from `W`, partition them into communities, and give each community a biological interpretation. Chung's route: combine state-important and single-state TFs per context (159 TFs for TEXterm, 170 for TRM); average edge weights per TF-regulatee pair across samples; drop regulatees with s.d. <= 1; take Spearman correlation of edge weights between TF pairs over their shared regulatees; fit a graphical model with `huge` (graphical lasso, shrunken ECDF), lambda chosen at a local minimum of the sparsity-lambda curve (0.052 in the paper, about 15% of pairs connected); partition with Leiden, modularity objective, resolution 0.9; five communities per context; enrich with clusterProfiler over GO, KEGG and MSigDB. Chung found divergent biology per community - TRM community-1 on RNA metabolism, TEXterm community-3 on apoptosis - and `reference/chung_tf_reference.csv` carries their assignments in `tex_community` and `trm_community`.
+
+**Pre-registered criterion: C2 above all** (`benchmarks/STAGE3_PREREG.md` section 5). Chung validated the network by shuffling TF-regulatee edge weights, which yielded **zero interactions**. Run the same shuffle on your own `W` and report the edge count it produces. A network whose shuffled control returns a comparable number of edges is not a network, and no community drawn from it may be interpreted. Community membership that reproduces Chung's `tex_community` / `trm_community` assignments above chance is evidence the inference transferred; report the agreement with its null.
+
+The contrast is protective versus dysfunctional, and it is the reason the TEXterm/TRM distinction matters clinically: Chung's Zscan20 and Jdp2 knockouts spared TRM while Hic1 and Gfi1 knockouts reduced it. Your human `tex` class is coarser than Chung's TEXterm (`docs/nomenclature.md` section 4.1) and your `trm` call is a transcriptional phenotype, not a residency measurement (section 4.4). Both limits go in the result, not in a footnote.
+
+Use the state representation the Stage 2 gate adopted (knowledge base and the filed Stage 2 report); if none was adopted, use the marker-score baseline and say so. Stage 3 scores are conditional on the labelling used: report the Stage 2 score of that labelling next to your result (`benchmarks/STAGE3_PREREG.md` section 7). Develop on DEVELOPMENT data only (Januszyk `split == "development"`, benchmark rows with role `development`). Ground truth is `$CAMPAIGN_REPO/reference/chung_tf_reference.csv`: join on the `tf_human` column, never on an uppercased mouse symbol (13% of the mapping breaks, e.g. Zfp523 -> ZNF76). State names follow `$CAMPAIGN_REPO/docs/nomenclature.md`; a population name that is not in `campaign/state_vocabulary.csv` needs a marker-level definition in `analyst_supplied` or submit refuses the payload. Verdict DISCOVERY (SUPPORTED = communities that survive the shuffled-edge null and carry coherent, separately testable biology).

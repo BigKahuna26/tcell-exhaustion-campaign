@@ -1,0 +1,4 @@
+baseline,composite,C1,recovered,chung_pairwise,C2,C3,C4,C5,C6,C7
+prior_random,0.1038,0.0,12/34,19/34,0.0,0.519,0.0,False,False,0.0
+expression_z,0.4869,0.441,15/34,24/34,1.0,0.756,0.169,False,False,1.0
+marker_prior,0.0896,0.0,8/34,8/34,0.0,0.448,0.0,False,False,0.0
