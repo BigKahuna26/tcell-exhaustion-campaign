@@ -502,6 +502,72 @@ def pseudobulk(adata, donor_key, subset_key, genes=None, min_cells=20,
     return pb, info
 
 
+# ---------------------------------------------------------------------------
+# Coverage: why a relationship is absent from a result
+# ---------------------------------------------------------------------------
+# An absence has at least four causes that lead to DIFFERENT conclusions, and collapsing them
+# into one "no hit" column is the most common way a map misleads. Measured example from the
+# Dec 3 dry run: TOX and BATF have ZERO curated OmniPath edges onto the 30-gene receptor panel.
+# That is NOT_COVERED -- a statement about the database -- and reads exactly like a biological
+# negative if the status is not recorded.
+COVERAGE_STATUS = (
+    "NOT_COVERED",             # no resource has a record of this relationship at all
+    "NOT_EVALUABLE",           # a record exists, but this assay cannot test the proposed claim
+                               # (e.g. scRNA cannot see a transport protein changing a TF's
+                               # nuclear localisation; the transcripts can be identical while
+                               # the mechanism operates)
+    "EVALUATED_NO_DIFFERENCE",  # tested with adequate power, no difference detected
+    "EVIDENCE_AGAINST",        # independent evidence argues against the proposed difference
+    "DIFFERENCE_DETECTED",     # tested, difference detected
+)
+
+
+def coverage_funnel(eligible, evaluable, recovered, source=None, known_positives=None,
+                    positives_recovered=None):
+    """The eligible -> evaluable -> recovered funnel for one evidence source.
+
+    Report this BEFORE interpreting any absence. `eligible` is how many candidate regulators or
+    interactions were in scope; `evaluable` how many the method could actually assess; `recovered`
+    how many it called. A method that evaluates 11 of 34 candidates has a ceiling of 0.32 and a
+    "recall" quoted against 34 is not a recall -- it is a coverage statement wearing a recall's
+    clothes.
+
+    `known_positives` / `positives_recovered` calibrate the source: relationships already
+    established in the literature that this source SHOULD return. A source that misses most of
+    them has not produced evidence of absence for anything else.
+
+    These numbers are DIAGNOSTIC. They are reported, never used to gate: a novel finding in a
+    poorly covered corner is still a finding, and must be able to advance while carrying its
+    coverage honestly.
+    """
+    eligible, evaluable, recovered = int(eligible), int(evaluable), int(recovered)
+    if not 0 <= recovered <= evaluable <= eligible:
+        raise ValueError(
+            "coverage funnel must be nested 0 <= recovered (%d) <= evaluable (%d) <= eligible "
+            "(%d); a method cannot recover more than it could evaluate, nor evaluate more than "
+            "was in scope" % (recovered, evaluable, eligible))
+    out = {
+        "source": source,
+        "n_eligible": eligible,
+        "n_evaluable": evaluable,
+        "n_recovered": recovered,
+        "evaluable_fraction": round(evaluable / eligible, 4) if eligible else None,
+        "ceiling": round(evaluable / eligible, 4) if eligible else None,
+        "recovered_of_eligible": round(recovered / eligible, 4) if eligible else None,
+        "recovered_of_evaluable": round(recovered / evaluable, 4) if evaluable else None,
+        "n_not_evaluable": eligible - evaluable,
+    }
+    if known_positives is not None:
+        kp, pr = int(known_positives), int(positives_recovered or 0)
+        if not 0 <= pr <= kp:
+            raise ValueError("positives_recovered (%d) must be within 0..known_positives (%d)"
+                             % (pr, kp))
+        out["known_positives"] = kp
+        out["positives_recovered"] = pr
+        out["calibration_recall"] = round(pr / kp, 4) if kp else None
+    return out
+
+
 def benjamini_hochberg(p):
     """BH FDR. NaNs propagate as NaN and are excluded from the ranking."""
     p = np.asarray(p, float)

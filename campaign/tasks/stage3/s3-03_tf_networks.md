@@ -121,6 +121,67 @@ direction **only where the evidence supports one**. State names follow
 `campaign/state_vocabulary.csv` needs a marker-level definition in `analyst_supplied` or submit
 refuses the payload.
 
+## Report coverage before interpreting any absence
+
+**An absence is not a finding until you have shown the method could have found it.** Before you
+write that something is not there, report the funnel for your comparison, per evidence source
+(`interaction_layers.coverage_funnel`):
+
+1. **eligible** — how many candidate regulators or interactions were in scope;
+2. **evaluable** — how many the method could actually assess;
+3. **recovered** — how many it called.
+
+The gap between the first two is the ceiling, and quoting a recall against a denominator the
+method cannot reach is a coverage statement wearing a recall's clothes. Measured precedent: only
+**11 of Chung's 34** TEXterm single-taskers ever obtain a SCENIC regulon, so that method's ceiling
+is 0.324 — 3 recovered is 0.088 of eligible but 0.273 of evaluable, and only the pair is honest.
+On the chromatin side, **50 of 220** Baxter symbols are in the SCENIC TF universe, 10 get a
+regulon, and **none of the 8 chronic-selective hits does**; ARID2, PBRM1 and BRD7 have no motif
+entry at all.
+
+**Calibrate each evidence source against known examples where feasible.** Pick relationships
+already established in the literature that the source *should* return, and report how many it
+does. A source that misses most of its known positives has not produced evidence of absence about
+anything else, and you should say so rather than reporting its silence as a result.
+
+These controls are **diagnostic, never gating.** A novel finding in a poorly covered corner is
+still a finding and still advances — it simply carries its coverage honestly.
+
+## In the exported map, say which kind of absence it is
+
+Four causes of "no hit" lead to four different conclusions. Every row of `regulatory_map.csv`
+carries a `coverage_status` from `interaction_layers.COVERAGE_STATUS`:
+
+| status | means | what it licenses |
+|---|---|---|
+| `NOT_COVERED` | no resource has a record of this relationship | nothing about the biology — a statement about the database |
+| `NOT_EVALUABLE` | a record exists, but this assay cannot test the proposed claim | the hypothesis is untested, not unsupported |
+| `EVALUATED_NO_DIFFERENCE` | tested with adequate power, no difference detected | a real negative, bounded by that power |
+| `EVIDENCE_AGAINST` | independent evidence argues against the proposed difference | the strongest negative available here |
+
+`DIFFERENCE_DETECTED` is the positive case. **Record the method's own limits explicitly**: scRNA-seq
+cannot observe a transport protein changing a TF's nuclear localisation — the transcripts can be
+identical while the mechanism operates — so that row is `NOT_EVALUABLE`, never
+`EVALUATED_NO_DIFFERENCE`. Worked example from the dry run: TOX and BATF have **zero** curated
+OmniPath edges onto the receptor panel. That is `NOT_COVERED`, and written as a bare "no hit" it
+reads exactly like a biological negative.
+
+## Trace a shortlisted interaction to the experiment behind it
+
+For any TF–protein or chromatin interaction you shortlist, trace the **strongest supporting claim
+to the original experiment** where feasible, and record **what was measured and in which cell type
+or condition**. A database may be perfectly correct that two proteins bind — in a HEK293
+overexpression pulldown — while the claim that their interaction *differs between progenitor- and
+effector-like exhausted T cells* remains an untested hypothesis. Those are different claims and the
+map must not blur them.
+
+**If two databases cite the same experiment, count it once.** Two records agreeing because they
+were curated from one paper is one piece of evidence, not two, and inflates apparent independent
+support. Report how you checked (shared PMIDs is the cheap check) and say "could not determine"
+where the provenance does not resolve — the dry run found PRDM1's single receptor-panel edge
+carries **zero PMIDs**, so its provenance is unresolvable and it cannot count as independent
+support for anything.
+
 ## The card's verdict and the gate measure different things — on purpose
 
 Verdict DISCOVERY (SUPPORTED = a network whose shuffled-edge null is empty or near-empty, carrying

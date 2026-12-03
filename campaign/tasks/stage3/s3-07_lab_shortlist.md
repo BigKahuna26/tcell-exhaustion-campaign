@@ -37,6 +37,27 @@ Four rules the gate checks, and one it cannot:
 Both predicted readouts are required: the molecular change, and the cell-state change. Say which
 could be read by flow and which needs Flex or Perturb-seq.
 
+## Every shortlisted row traces to an experiment
+
+For each row whose `partner_or_pathway` names a TF–protein or chromatin interaction, record in
+`analyst_supplied`: the **original experiment** behind the strongest supporting claim, **what was
+measured**, and **in which cell type or condition**. Where it cannot be traced, write "could not
+determine" — that is a usable answer and a fabricated citation is not.
+
+Keep two claims apart. "These two proteins bind" may be solidly established, in a cell type
+nothing like a tumour-infiltrating T cell. "Their interaction differs between progenitor- and
+effector-like exhausted T cells" is the claim your hypothesis actually rests on, and it is usually
+an open hypothesis. A high `population_confidence` with a low `mechanism_confidence` is the honest
+encoding of that, and is expected.
+
+**Two databases citing one experiment count once.** Check before describing a partner as having
+independent support, and report how you checked. A prior edge carrying zero PMIDs cannot be traced
+at all and supports nothing on its own.
+
+An absence behind a row carries its `coverage_status` from card `s3-03`: a partner that is
+`NOT_COVERED` or `NOT_EVALUABLE` is an untested hypothesis, not a weak one, and should be labelled
+that way rather than quietly ranked low.
+
 ## Operating rules
 
 Candidates must come from results that cleared `benchmarks/score3_januszyk.py`; a candidate whose

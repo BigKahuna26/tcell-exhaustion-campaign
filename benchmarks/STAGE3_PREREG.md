@@ -219,6 +219,18 @@ as a weak positive control. Not implemented in the reference baseline. No
 dataset here carries protein or ADT, so this is regulator -> receptor
 **transcript** throughout.
 
+**C9 — Coverage reported before any absence is interpreted.** Per evidence source, the
+eligible -> evaluable -> recovered funnel (`interaction_layers.coverage_funnel`), plus
+calibration against known positives where feasible. Every exported edge carries a
+`coverage_status` from `interaction_layers.COVERAGE_STATUS`, which separates "the resource
+does not cover this relationship" (`NOT_COVERED`), "this assay cannot test the claim"
+(`NOT_EVALUABLE` -- e.g. scRNA cannot see a transport protein change a TF's nuclear
+localisation), "tested, no difference detected" (`EVALUATED_NO_DIFFERENCE`) and "independent
+evidence argues against it" (`EVIDENCE_AGAINST`). Shortlisted interactions trace to the
+original experiment with what was measured and in which cell type; two databases citing one
+experiment count once. **C9 is diagnostic and does NOT gate advancement** -- a novel finding
+in a poorly covered corner still advances, carrying its coverage honestly.
+
 **C7 — Ranked, actionable shortlist.** A short ranked list with state
 selectivity, and a predicted direction **only where the evidence supports one**.
 Written for the assays that exist in this lab — a NALM-6 repeated-antigen
