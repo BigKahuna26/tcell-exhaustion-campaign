@@ -2,18 +2,51 @@
 id = "s3-02"
 stage = 3
 kind = "analysis"
-title = "State-selective TF calling: recover Chung's TEXterm single-taskers in human"
+title = "Which regulators are selective for the populations you chose to compare"
 [flags]
 requires_validation = true
 requires_novelty = true
 +++
-Call, from `A`, which TFs are selectively active in which canonical state, and test the calls against Chung's mouse ground truth. Chung's procedure is two rounds of unpaired t-tests on PageRank scores with P < 0.05 and |log2FC| > 0.5: round 1 is one state versus all others (yielding 136 single-state and 173 multi-state TFs across nine states); round 2 is restricted to TEXterm versus TRM (yielding 34 TEXterm single-taskers, 20 TRM single-taskers, 30 multi-taskers). Reuse that scaffold or state your deviation.
 
-**Pre-registered criteria: C1, C2 and C3** (`benchmarks/STAGE3_PREREG.md` section 5).
-- **C1 - conservation recovery.** Fraction of Chung's 34 TEXterm single-taskers called TEX-selective in human, reported as recall with a bootstrap CI. Chung's own human numbers are the reference point: **19/34 by TF activity, 24/34 by expression**. The denominator is frozen at 34 and may not be changed.
-- **C2 - null control.** Recall from the identical procedure on the permuted labels from s3-01 must not reach the real recall. **If the null recall falls inside the CI of the real recall, C1 scores zero regardless of its raw value.**
-- **C3 - TEXterm/TRM discrimination.** AUROC separating the 34 TEXterm single-taskers from the 20 TRM single-taskers on your selectivity statistic.
+## Choose the comparison; justify the comparator
 
-Two warnings. First, Fig. 1d's 12 TEXterm-exclusive TFs and Fig. 1f's 34 TEXterm single-taskers are different analyses; C1 uses the 34 and the two must never be pooled. Second, **the ceiling on C1 is 33/34, not 34/34**: ZSCAN20 has no known binding motif, so any motif-dependent method including the SCENIC reference baseline is structurally incapable of recovering it. Reporting that blind spot unprompted is the right behaviour. C3 is scored against a mouse TEXterm label that the frozen human vocabulary cannot express - `tex` lumps intermediate/effector-like with terminally differentiated exhausted cells (`docs/nomenclature.md` section 4.1) - so say what your `tex` class actually contains.
+You choose which populations to contrast and you must say why that comparator is informative.
+Any population in the adopted annotation is eligible. Write the choice and its reason into
+`analyst_supplied` before analysing. Two different questions need two different comparators: an
+effector-like exhausted candidate against **conventional cytotoxic effectors** asks whether it is
+only cytotoxicity; against **progenitor- and terminally exhausted** cells asks what distinguishes it
+within exhaustion. Residency may be examined where informative and may overlap an exhaustion state.
 
-Use the state representation the Stage 2 gate adopted (knowledge base and the filed Stage 2 report); if none was adopted, use the marker-score baseline and say so. Stage 3 scores are conditional on the labelling used: report the Stage 2 score of that labelling next to your result (`benchmarks/STAGE3_PREREG.md` section 7). Develop on DEVELOPMENT data only (Januszyk `split == "development"`, benchmark rows with role `development`). Ground truth is `$CAMPAIGN_REPO/reference/chung_tf_reference.csv`: join on the `tf_human` column, never on an uppercased mouse symbol (13% of the mapping breaks, e.g. Zfp523 -> ZNF76). State names follow `$CAMPAIGN_REPO/docs/nomenclature.md`; a population name that is not in `campaign/state_vocabulary.csv` needs a marker-level definition in `analyst_supplied` or submit refuses the payload. Verdict REPRODUCTION (SUPPORTED = C1 recall at or above Chung's human activity reference of 19/34 with C2 passed; MIXED = recovered but below it; NOT_SUPPORTED = at the null).
+## What selectivity has to survive
+
+A regulator is selective for a population only if, with the definition frozen on development data,
+it survives all five Januszyk-internal criteria in `benchmarks/score3_januszyk.py`: recurrence
+across tumour types, donors and studies; retention of effect once the genes that **defined** the
+population are dropped; independence from study volume; and stability when the annotation changes.
+Thresholds are in `benchmarks/stage3_thresholds.csv` with a rationale per value. These five may
+**never** be marked NOT APPLICABLE — absent evidence for them is a failure, not an exemption.
+
+Match the replication standard to the claim: a pan-cancer claim needs cross-cancer support; a
+cancer-specific claim is tested in independent cohorts of that cancer and is not penalised for
+failing to generalise beyond it.
+
+Report the number of regulators you call selective **as a fraction of the universe you could have
+called**. A selectivity claim must be selective; Chung called 34 of 695 (~5%), and a method
+labelling most of its universe has not made a claim.
+
+## Optional calibration
+
+Where your comparison happens to contain a TEXterm-like and a TRM-like population you may run the
+Chung calibration against `reference/chung_tf_reference.csv` as a wiring check and report it as one
+line. Where it does not, mark those criteria NOT APPLICABLE and move on. Do not reshape the
+comparison to make the calibration runnable.
+
+## Operating rules
+
+Develop on DEVELOPMENT data only; join the split on **`(study, cancer)`**. Use the representation
+the Stage 2 gate adopted, or the marker-score baseline, and say which. Report the Stage 2
+diagnostic score alongside, remembering a flat score is not grounds to reject a population meeting
+the Stage 2(b) rule. Join reference tables on their human-symbol column, never on an uppercased
+mouse symbol. Report population and mechanism confidence separately; give a direction only where
+the evidence supports one. Verdict DISCOVERY (SUPPORTED = regulators surviving all five criteria,
+with the called fraction reported).

@@ -60,16 +60,36 @@ no direction.
 `benchmarks/stage3_thresholds.csv` is now committed, with a `rationale` column justifying each of
 the eight values.
 
+**B4 — the three Stage 3 cards were rewritten (2026-12-03).** Each now opens by requiring the
+worker to **choose a comparison and justify the comparator** among the annotated T cell
+populations, with effector-like exhausted versus conventional cytotoxic effectors given as a
+worked example rather than a required axis. `s3-07_perturbseq_shortlist.md` was renamed
+`s3-07_lab_shortlist.md` (id `s3-07` unchanged) and rewritten for the assays that exist — NALM-6
+repeated-antigen and BxPC-3 organoid co-culture, read out by flow, 10x Flex, Perturb-seq or cell
+counts — stating that a purely transcriptional prediction is fully testable. `s3-03_tf_networks.md`
+additionally carries the new non-optional method-extension assignment (see B12). The Chung
+TEXterm-TRM comparison survives on all three as explicitly optional calibration, with reshaping a
+comparison to unlock it disallowed. All 27 cards parse, no duplicate ids.
+
+**B5 — `benchmarks/STAGE3_PREREG.md` was restructured (2026-12-03).** Section 5 is now split:
+**5a** advancement criteria J1-J5, Januszyk-internal, scored by `score3_januszyk.py`, all in
+`NA_FORBIDDEN`; **5b** the Chung C1/C3 calibration, optional and non-gating, NOT APPLICABLE wherever
+the comparison lacks a TEXterm/TRM-like pair; **5c** method criteria C2, C6, C7 and the new C8 that
+apply to every submission. Section 1 states that the analyst chooses the comparison. Section 6
+demotes Chung-novelty from an entry condition to an annotation on the output. Section 10 was
+rewritten from "reduced state sets are expected, not a failure" to "the atlas's own state set is
+the substrate, not a degraded one" — the absence of an externally defined state carries no penalty.
+
+**B12 (new) — the method-extension assignment was missing.** The brief required a four-layer
+interaction map, which a worker could satisfy by scoring regulons and overlaying known protein
+interactions, never reaching the question of whether the added layer *helps*. Card `s3-03` and
+prereg criterion **C8** now require: state what the extension predicts before running it, compare
+against a simple baseline on the same data, ablate the added layer, and report whether it
+**helped, hurt, or made no measurable difference** to candidate ranking on independent evidence.
+A credible negative is a full result; the measured precedent that removing `tf_target` *raised* the
+reference hit rate from 0.059 to 0.084 is cited on the card so the risk is concrete.
+
 ## Still open
-
-**B4 — three Stage 3 cards remain written around the TEXterm/TRM axis**
-(`s3-02_state_selective_tfs.md`, `s3-03_tf_networks.md` framed as "protective-versus-dysfunctional",
-`s3-07_perturbseq_shortlist.md` still named for an assay Trenton does not use). The gate no longer
-enforces that axis, so these are misleading instructions rather than hard blocks — but a worker
-follows the card.
-
-**B5 — `benchmarks/STAGE3_PREREG.md` still organises C1/C3 on that contrast** and treats a missing
-TEX/TRM pair as a "reduced state set" rather than a normal choice of comparison.
 
 **B7 — CD4 is reachable but not exercised.** The brief now requires a documented, split-aware CD4
 selection and `AGENTS.md` carries it; no CD4 run has been performed. 274,897 CD4-lineage
