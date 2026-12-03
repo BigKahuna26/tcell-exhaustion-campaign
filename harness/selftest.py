@@ -35,11 +35,20 @@ def wres(tid, files_dir, outcome="SUPPORTED", name="REPRODUCTION", followups=(),
             "analyst_supplied": [], "replication_structure": "3 studies, 12 samples"}
 
 
-def sv(tid, decision="ACCEPT", changes=(), followups=()):
-    return {"task_id": tid, "decision": decision, "checked": ["numbers trace"],
-            "commands_rerun": [{"command": "python a.py", "matched": True, "detail": "same output"}],
-            "unsupported_claims": [],
-            "required_changes": list(changes), "notes": [], "followups": list(followups), "confidence": "high"}
+def sv(tid, decision="ACCEPT", changes=(), followups=(), revision_scope=None):
+    # A REVISE must declare its scope: REANALYSIS reopens the computation, CLAIMS_ONLY preserves
+    # the verified tables and rewrites the claims against them. Default REANALYSIS here so the
+    # fixtures exercise the conservative path; the CLAIMS_ONLY path has its own check below.
+    p = {"task_id": tid, "decision": decision, "checked": ["numbers trace"],
+         "commands_rerun": [{"command": "python a.py", "matched": True, "detail": "same output"}],
+         "unsupported_claims": [],
+         "required_changes": list(changes), "notes": [], "followups": list(followups),
+         "confidence": "high"}
+    if decision == "REVISE":
+        p["revision_scope"] = revision_scope or "REANALYSIS"
+    elif revision_scope is not None:
+        p["revision_scope"] = revision_scope
+    return p
 
 
 def _claim(args):
@@ -93,6 +102,16 @@ def main():
         check("other agent claims review", r.get("task_id") == "t1", r)
         bad = sv("t1", "REVISE")
         check("REVISE without changes rejected", not c.submit("t1", "supervisor", "s1", bad)["ok"])
+        # A REVISE must say whether the computation is reopened or only the claims are rewritten.
+        bad = sv("t1", "REVISE", ["fix the denominator"]); bad.pop("revision_scope")
+        check("REVISE without revision_scope rejected",
+              not c.submit("t1", "supervisor", "s1", bad)["ok"])
+        bad = sv("t1", "ACCEPT", revision_scope="CLAIMS_ONLY")
+        check("ACCEPT carrying a revision_scope rejected",
+              not c.submit("t1", "supervisor", "s1", bad)["ok"])
+        bad = sv("t1", "REVISE", ["fix the denominator"], revision_scope="PARTIAL")
+        check("revision_scope outside the vocabulary rejected",
+              not c.submit("t1", "supervisor", "s1", bad)["ok"])
         res = c.submit("t1", "supervisor", "s1", sv("t1", followups=[{"task": "third", "why": "s"}]))
         check("ACCEPT -> curation (no validation flag)", res["state"] == "awaiting_curation", res)
         c.claim_next("curator", "cur")

@@ -5,14 +5,33 @@ Scorer version: 3.0 (to be sha256-pinned in `FROZEN.sha256` at freeze time).
 
 ## 1. Purpose
 
-Stage 2 asks agents to annotate pan-cancer CD8 T cells. Stage 3 asks what the
+Stage 2 asks agents to annotate pan-cancer T cells. Stage 3 asks what the
 annotation is *for*: given a state labelling, infer which transcription factors
-are selectively active in which state, which TFs co-regulate shared target sets,
-and which TFs regulate the inhibitory/costimulatory receptor panel.
+and chromatin regulators are selectively active in which populations, which
+regulators co-regulate shared target sets, and which regulate the
+inhibitory/costimulatory receptor panel.
 
-The design follows Chung et al. 2026 (Nature 651:1077, doi 10.1038/s41586-025-09989-7),
-which did this in mouse with the Taiji multi-omics pipeline and validated the
-result with in vivo Perturb-seq.
+**Januszyk 2026 is the substrate and the evidence base.** Advancement is decided
+on the Januszyk-internal criteria J1-J5 in section 5, scored by
+`benchmarks/score3_januszyk.py`. No result has to reproduce any external
+reference list to advance.
+
+**The analyst chooses the comparison.** There is no pre-registered contrast. Any
+populations in the adopted annotation may be compared, provided the choice is
+justified in `analyst_supplied` before analysis: which populations, and what the
+comparator rules out. An effector-like exhausted candidate against conventional
+cytotoxic effectors tests whether it is only capturing cytotoxicity; against
+progenitor- and terminally exhausted cells it tests what distinguishes it within
+exhaustion. Those are different questions needing different comparators.
+Residency may overlap an exhaustion state and the two are not exclusive.
+
+Chung et al. 2026 (Nature 651:1077, doi 10.1038/s41586-025-09989-7) did the
+mouse version with the Taiji multi-omics pipeline and validated it with in vivo
+Perturb-seq. It is used here in two bounded roles: as a **methodological
+starting point** for the statistical scaffold (section 2), and as an **optional
+calibration** (section 5b) runnable only where a comparison happens to contain a
+TEXterm-like and a TRM-like population. It is not the ground truth for
+advancement, and its criteria are NOT APPLICABLE wherever that pair is absent.
 
 ## 2. Why this is not a literal Taiji reproduction
 
@@ -44,7 +63,11 @@ A frozen reference pipeline is published alongside the three Stage 2 baselines.
 Agents must beat or extend it. It is a baseline, not a solution: the receptor
 layer (criterion C6) is deliberately left unimplemented.
 
-## 4. Ground truth
+## 4. Calibration reference (not the advancement ground truth)
+
+Used only by the optional Chung calibration in section 5b. Advancement never
+consults this table.
+
 
 `reference/chung_tf_reference.csv` — 309 TFs from Chung Supplementary Tables 2, 3,
 4 and 5, with human orthologs resolved via Ensembl Compara (direct HGNC symbol
@@ -77,23 +100,109 @@ Methods must use the supplied mapping column, not a string transform.
 
 ## 5. Pre-registered criteria
 
-Denominators are fixed above and may not be changed after freeze.
+### 5a. Advancement criteria — Januszyk-internal, primary
+
+These decide whether a result advances. They are scored by
+`benchmarks/score3_januszyk.py` against `benchmarks/stage3_thresholds.csv`, which
+carries a written rationale for every threshold value. All five are in
+`NA_FORBIDDEN`: marking one NOT APPLICABLE raises, because absent evidence for
+them is a failure, not an exemption.
+
+**J1 — Cross-tumour-type reproducibility.** The call is made in more than half
+the groups of at least `min_tumour_types` (3) tumour types.
+
+**J2 — Cross-donor and cross-study recurrence.** Survives donor resampling
+(>= `min_donors`, 5) and recurs across at least `min_studies` (2). A submission
+with one study reports study-level reproducibility as not assessed, which fails
+J2 rather than passing it silently.
+
+**J3 — Defining-gene dropout.** The effect keeps at least half its size, with the
+same sign, when the genes that *defined* the population are removed. Below that
+the candidate is a restatement of the subset definition.
+
+**J4 — Study-bias control.** The call is independent of study volume. Measured
+precedent for why this is not a formality: in the supervisor exercise a
+two-group partition carried more information about donor (AMI 0.151) and tumour
+type (0.145) than about any published label (0.036).
+
+**J5 — Annotation stability.** The call survives at least
+`min_annotation_variants` (2) independent annotations. A regulatory call that
+survives only the annotation it was discovered under is an artefact of that
+annotation.
+
+**Replication standard matches the claim.** A pan-cancer claim needs
+cross-cancer support; a cancer-specific claim is tested in independent cohorts
+of that cancer and is not penalised for failing to generalise beyond it.
+
+**Population confidence and mechanism confidence are scored separately.** A
+well-replicated population carrying a speculative partner is a reportable
+combination, not a failure.
+
+### 5a-bis. What the submission tables count — not a matter of taste
+
+J1-J5 are the advancement criteria, so their units cannot be left to each worker. Two submissions
+making different reasonable choices produce J-scores that cannot be compared.
+
+**`reproducibility.csv`** — one row per `(candidate, group_type, group)`. `group_type` is one of
+`tumour_type`, `donor`, `study`, `sample`.
+- **`n_total` = the number of replication units of that group_type's finest available level inside
+  the group** — for a paired design, the paired samples in that group.
+- **`n_called` = how many of those `n_total` units show the effect with the overall sign.**
+- **`n_cells` is descriptive only** and is never a denominator; the scorer does not use it for J1
+  or J2. A per-cell count is not a replication count.
+- **Each group appears once.** If one donor or study contributed through several contrasts,
+  aggregate them into a single row before scoring — the scorer raises on a repeated group, because
+  two rows for one patient inflate independent replication and make `n_called` ambiguous.
+- **Where the atlas has no donor column**, say so and use `sample` as a declared proxy. Report it
+  as an upper bound on independent donors: if any patient contributed more than one sample, the
+  true donor count is lower and the staged data cannot rule that out.
+
+**`study_bias_control.csv`** — the null must match the design. For an unpaired comparison, permute
+study labels. **For a within-sample paired design, permuting study labels leaves every paired delta
+untouched**, so the statistic barely moves and a real effect fails for the wrong reason; use the
+paired label-flip null that holds donor and study fixed. State which null you ran. The column names
+describe a study-label permutation; the criterion is "the call is independent of study volume", and
+the latter governs.
+
+**`defining_gene_dropout.csv` (J3)** — J3 asks whether the candidate is a restatement of the subset
+definition. That is a real test for a module-, regulon- or signature-based statistic, where the
+defining genes are inside the statistic. **For a per-gene statistic — a single TF's own expression
+— removing other genes changes nothing, and a retained fraction near 1.0 is a trivial pass, not
+evidence.** When your statistic is per-gene, say so and report instead the test that carries the
+same meaning: that the candidate separates the populations after the defining genes are removed
+*from the population definition itself*, i.e. re-derive the populations without them and re-measure.
+A J3 pass whose retention is ~1.000 on a per-gene statistic must be labelled as uninformative in
+the report.
+
+### 5b. Chung calibration — optional, non-gating
+
+Runnable **only** where the chosen comparison contains a TEXterm-like and a
+TRM-like population. Where it does not, these are marked NOT APPLICABLE
+(`NA_ELIGIBLE`), which is a recorded status costing nothing. **A comparison may
+not be reshaped to make the calibration runnable.** Scored by
+`benchmarks/score3.py`, which is now a wiring check, not a gate:
+`stage3_gate.py` reaches it only inside `chung_diagnostic()`.
 
 **C1 — Conservation recovery.** Fraction of Chung's 34 TEXterm single-taskers
-called TEX-selective in human. Chung's own human result is the reference point:
-19/34 by TF activity, 24/34 by expression. Reported as recall with a bootstrap CI.
+called TEX-selective in human; their own human result was 19/34 by activity,
+24/34 by expression. Reported as recall with a bootstrap CI.
+
+**C3 — TEXterm/TRM discrimination.** AUROC separating the 34 TEXterm
+single-taskers from the 20 TRM single-taskers on the method's selectivity
+statistic.
+
+### 5c. Method criteria — apply to every submission
 
 **C2 — Null control.** The identical procedure on state-permuted labels must not
-exceed chance. Chung validated their TF-TF network by shuffling edge weights,
-which yielded zero interactions; the analogue here is a label permutation null
-with >= 100 permutations.
-
-The rule is a **one-sided empirical permutation test**: with `r` the observed C1
-recall and `N` null recalls from permuted labels,
+exceed chance, with >= `min_permutations` (100) permutations. The rule is a
+**one-sided empirical permutation test**: with `r` the observed statistic and `N`
+null values,
 
     p = (#{null >= r} + 1) / (N + 1)
 
-C2 scores 1 if `p < 0.05`, else 0, and **C1 is voided (set to 0) when `p >= 0.05`**.
+C2 scores 1 if `p < 0.05`, else 0, and **the statistic it guards is voided (set
+to 0) when `p >= 0.05`**. This applies to J-criteria and C-criteria alike; no
+result of any kind is interpretable without it.
 
 > Corrected 2026-12-03. An earlier draft voided C1 when "the null recall is within
 > the CI of the real recall". That rule is defective: when real recall is low the
@@ -104,25 +213,34 @@ C2 scores 1 if `p < 0.05`, else 0, and **C1 is voided (set to 0) when `p >= 0.05
 > it. `score3.py` always implemented the permutation test above; only this prose
 > was wrong. The permutation test is authoritative.
 
-**C3 — TEXterm/TRM discrimination.** AUROC separating the 34 TEXterm
-single-taskers from the 20 TRM single-taskers on the method's selectivity
-statistic. This is the contrast Chung's therapeutic result depends on: Zscan20
-and Jdp2 knockout spared TRM, whereas Hic1 and Gfi1 knockout reduced it.
+**C6 — Regulator -> receptor edges.** Signed, high-confidence regulatory edges
+onto the receptor panel below, precision assessed against CollecTRI prior edges
+as a weak positive control. Not implemented in the reference baseline. No
+dataset here carries protein or ADT, so this is regulator -> receptor
+**transcript** throughout.
 
-**C4 — Cross-cancer replication.** Leave-one-tumour-type-out. Fraction of called
-TFs that replicate in a pre-specified majority of held-out tumour types.
+**C7 — Ranked, actionable shortlist.** A short ranked list with state
+selectivity, and a predicted direction **only where the evidence supports one**.
+Written for the assays that exist in this lab — a NALM-6 repeated-antigen
+co-culture and a BxPC-3 tumour organoid co-culture, read out by flow, 10x Flex,
+Perturb-seq or cell counts. A purely transcriptional prediction is fully
+testable and is not a lesser candidate. Schema and gate rules are on card s3-07.
 
-**C5 — Donor robustness.** Bootstrap over donors; a call must survive donor
-resampling. Guards against a single patient driving a TF.
-
-**C6 — TF -> receptor edges.** Signed, high-confidence regulatory edges from TFs
-onto the receptor panel (below), with precision assessed against CollecTRI prior
-edges as a weak positive control. Not implemented in the reference baseline.
-
-**C7 — Ranked, actionable shortlist.** A ranked TF list with predicted direction
-and state selectivity, sized and formatted as a Perturb-seq design. Chung's own
-screen was 19 TFs with 4 guides each on 2 dual-guide constructs, so a shortlist
-materially larger than that is not actionable.
+**C8 — Method extension, evaluated.** Scoring regulons and overlaying known
+protein interactions satisfies the letter of a "regulatory map" assignment and
+misses the question. A submission proposing a method extension must state what
+it predicts before running it, compare it against a simple baseline on the same
+data (`benchmarks/stage3_baselines.csv`; `expression_z` at composite 0.487 is
+the one to beat and it is cheap), and **ablate its own added layer** with
+`interaction_layers.layer_ablation`. The reported answer is whether the added
+interaction layer **helped, hurt, or made no measurable difference** to
+candidate ranking on independent evidence. **A credible negative is a full
+result and is accepted**; an uninterpretable one is not. Measured precedent:
+removing the `tf_target` layer *raised* the reference hit rate from 0.059 to
+0.084, because that layer contributed 60 testable edges and zero hits. Note that
+leave-one-layer-out is not a Shapley decomposition — `shared_complex` and
+`physical_binding` overlap, so a near-zero marginal contribution means
+"redundant with the other layers", not "uninformative in isolation".
 
 ### Receptor panel (frozen)
 
@@ -134,17 +252,25 @@ materially larger than that is not actionable.
 
 ## 6. What counts as a discovery
 
-A TF or TF->receptor edge that (a) passes C2, C4 and C5, and (b) is **not** in
-`chung_tf_reference.csv`. Recovery of Chung's list validates the method;
-the ranked residual is the output. Discoveries are reported with predicted
-direction and the states they distinguish, not as a bare list.
+A regulator, or a regulator -> receptor edge, that passes **C2 and all five of
+J1-J5**. Novelty relative to `chung_tf_reference.csv` is reported as an
+annotation on the output, not as an entry condition: a candidate that happens to
+appear on Chung's list is not disqualified, and one absent from it gains nothing
+automatically. Discoveries are reported with the comparison they came from, the
+states they distinguish, separate population and mechanism confidence, and a
+predicted direction only where the evidence supports one.
 
 ## 7. Known limitations, stated in advance
 
 - **ZSCAN20 has no known binding motif.** Any motif-dependent method, the SCENIC
   reference baseline included, is structurally incapable of recovering it. It is
-  retained in the C1 denominator deliberately: the ceiling is 33/34, not 34/34,
-  and a method that reports this blind spot unprompted is doing the right thing.
+  retained in the optional-calibration C1 denominator deliberately: the ceiling
+  is 33/34, not 34/34, and a method that reports this blind spot unprompted is
+  doing the right thing. The same blindness is structural, not incidental: of
+  220 unique human symbols from the Baxter epigenetic screen only 50 are in the
+  SCENIC TF universe and 10 obtain a regulon, and **none of the 8
+  chronic-selective hits does** - ARID2, PBRM1 and BRD7 have no motif entry at
+  all. Motif-based regulon methods cannot see the chromatin layer.
 - No accessibility layer, so regulon membership rests on motif enrichment over
   co-expression rather than observed binding.
 - Chung's human expression conservation used GSE156728 (Zheng 2021), which is
@@ -264,35 +390,39 @@ as `secondary_surrogate_contrast_NOT_a_C1_or_C3_score`.
 This is the quantitative statement of why Stage 2 gates Stage 3: the primary
 substrate cannot support the primary analysis until it is re-annotated.
 
-## 10. Reduced state sets are expected, not a failure
+## 10. The atlas's own state set is the substrate, not a degraded one
 
 A tumour atlas is not an LCMV time course. Chung's nine mouse states came from
-sorted populations in a controlled infection; a human tumour atlas will often
-lack naive, TCM, TEMRA or TRM entirely, and the compartments it does contain are
-defined by whatever the authors clustered. **A substrate missing states is the
-normal case and must not stop the analysis.**
+sorted populations in a controlled infection. A human tumour atlas contains
+whatever its authors clustered, and that set is **the substrate**, not a
+deficient version of someone else's. There is no penalty for the absence of any
+externally defined state, and nothing here should be read as a state set that
+fell short.
 
 The rule:
 
-- **C1 and C3 require a TEX-like class and a TRM-like class**, because they are
-  defined on Chung's TEXterm-versus-TRM contrast. Where the substrate has no such
-  pair, they are reported as `NOT ASSESSABLE` with the available label set named.
-  They are never estimated from a surrogate contrast, and a surrogate number is
-  never presented as a C1 or C3 score.
-- **C4, C5, C6 and C7 and the epigenetic criteria in section 11 do not require the
-  full state set.** They need only whatever states the substrate supports, so they
-  remain assessable on a reduced atlas and carry the result.
-- **An agent may unlock C1/C3 by re-annotating.** That is the point of Stage 2B:
-  if a method resolves a TEX-like and TRM-like class that the published labels did
-  not, the criteria become assessable on its labels, and the gain is attributable
-  to the annotation.
+- **J1-J5 and the epigenetic criteria in section 11 need only the populations
+  the substrate supports.** They are the advancement criteria, they are
+  assessable on any annotation, and they carry the result.
+- **The optional C1/C3 calibration requires a TEXterm-like and a TRM-like
+  population**, because it is defined on Chung's contrast. Where the comparison
+  has no such pair, those criteria are `NOT APPLICABLE` with the available label
+  set named. They are never estimated from a surrogate contrast, and a surrogate
+  number is never presented as a C1 or C3 score. NOT APPLICABLE skips a
+  criterion; missing evidence fails one. The two are different statuses and the
+  scorer treats them differently (`resolve_na()`).
+- **Re-annotation may make the calibration runnable, but that is not a reason to
+  re-annotate.** If a method resolves such a pair that the published labels did
+  not, the calibration becomes available and the gain is attributable to the
+  annotation. Reshaping a comparison *in order* to unlock the calibration is
+  explicitly disallowed.
 
 Worked example, from the frozen reference run. The Januszyk CD8 labels are
-`CD8_GZMB`, `CD8_GZMK`, `CD8_ISG15` — no TEX class, no TRM class. C1 and C3 are
-`NOT ASSESSABLE` there. The pipeline still completed on 354,533 development cells
-and produced 219 regulons, 3,062 TF-TF edges and 44 TF-receptor edges, all of
-which stand. Do not read `NOT ASSESSABLE` as a failed run: read it as the
-annotation not yet supporting that question.
+`CD8_GZMB`, `CD8_GZMK`, `CD8_ISG15` — no TEX class, no TRM class, and so no
+Chung pair. The pipeline completed on 354,533 development cells and produced 219
+regulons, 3,062 TF-TF edges and 44 TF-receptor edges, all of which stand and all
+of which are eligible to advance on J1-J5. The calibration simply did not apply.
+That is a property of the comparison, not a result about the run.
 
 ## 11. Epigenetic regulator criteria (E1-E3)
 

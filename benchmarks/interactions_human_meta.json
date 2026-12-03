@@ -1,0 +1,50 @@
+{
+  "retrieval_date": "2026-12-03",
+  "n_edges": 514290,
+  "n_unique_gene_pairs": 479702,
+  "n_genes": 18461,
+  "evidence_type_counts": {
+    "shared_complex": 286439,
+    "physical_binding": 137397,
+    "tf_target": 62404,
+    "phosphorylation": 20164,
+    "ligand_receptor": 6555,
+    "dephosphorylation": 539,
+    "cleavage": 284,
+    "acetylation": 256,
+    "ubiquitination": 75,
+    "methylation": 68,
+    "sumoylation": 47,
+    "other_ptm": 37,
+    "deacetylation": 18,
+    "demethylation": 5,
+    "deubiquitination": 2
+  },
+  "evidence_vocabulary": [
+    "physical_binding",
+    "ligand_receptor",
+    "shared_complex",
+    "tf_target",
+    "phosphorylation",
+    "dephosphorylation",
+    "acetylation",
+    "deacetylation",
+    "methylation",
+    "demethylation",
+    "ubiquitination",
+    "deubiquitination",
+    "sumoylation",
+    "cleavage",
+    "other_ptm"
+  ],
+  "max_complex_size": 25,
+  "complexes_total": 52086,
+  "complexes_used": 47077,
+  "complexes_over_cap": 753,
+  "notes": {
+    "skipped": {
+      "complexes_over_size_cap": 753,
+      "genes_only_in_oversize_complexes": 0
+    }
+  }
+}

@@ -36,6 +36,29 @@ finding. Otherwise ACCEPT. Wording, formatting, "could be clearer" go in `notes`
 an ACCEPT and block nothing. A revision round costs a full worker and a full review; returning REVISE
 on a correct result is itself a defect.
 
+## Keep verified analysis when only the claims are wrong
+A REVISE carries a `revision_scope`, and choosing it wrongly is expensive in both directions.
+
+- **`CLAIMS_ONLY`** -- you verified the computation and the defect is in what was said about it: a
+  wrong denominator, a miscount, a claim stated more broadly than the result supports, a population
+  described as replicated across studies when the number is across donors. **The tables and scripts
+  are preserved and the claims are rewritten against those existing outputs.** The worker must not
+  recompute: re-running a verified analysis to fix a sentence spends a full cycle and risks a
+  different result from a reseeded run, which then has to be reconciled.
+- **`REANALYSIS`** -- the correction changes the scientific conclusion, or the computation itself is
+  wrong: a number that does not trace, leakage, a method that cannot establish the claim, a verdict
+  the evidence does not support. Then the analysis is reopened and the outputs are regenerated.
+
+The test between them is simple: **does the corrected version still say the same thing about the
+biology?** If yes, `CLAIMS_ONLY`. If the denominator change turns "replicates in 4 of 5 tumour
+types" into "2 of 5", the conclusion moved and it is `REANALYSIS`.
+
+**An accepted correction must reach the exported artefacts.** A number fixed only in the narrative
+while the old value stands in the exported map, the shortlist or the knowledge base is not
+corrected -- it is now inconsistent, and the export is what downstream work and the reader actually
+use. Name in `why` which exported file carries the corrected value, and on the next review confirm
+it does.
+
 ## Worker-supplied data (`analyst_supplied`)
 If a verdict or finding RESTS on analyst-supplied data you cannot verify from staged inputs, REVISE
 and require it be grounded, dropped, or the verdict re-scoped. If it is declared and nothing leans on

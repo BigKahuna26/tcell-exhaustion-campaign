@@ -1,0 +1,4 @@
+candidate_id,effect_size_observed,null_mean,null_p95,n_permutations
+CAND001,1.42,0.21,0.55,200
+CAND002,0.44,0.18,0.61,200
+CAND003,0.81,0.17,0.39,200

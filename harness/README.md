@@ -5,7 +5,7 @@ reimplements the agent architecture of Yoon et al. 2026 on Claude Science's `hos
 host API: **the campaign state is a directory, and every agent acts on it through one CLI.** Antigravity agents,
 Claude Code, Gemini CLI, Codex or a human at a terminal can all take roles in the same campaign at the same time.
 
-Stdlib only (Python >= 3.11, or 3.9 + `tomli`). `python harness/selftest.py` -> 49/49.
+Stdlib only (Python >= 3.11, or 3.9 + `tomli`). `python harness/selftest.py` -> 52/52.
 
 ## Roles
 | role | claims tasks in state | submits | can it be the same agent as... |

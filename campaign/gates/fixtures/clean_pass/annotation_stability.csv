@@ -1,0 +1,10 @@
+candidate_id,annotation_variant,called,effect_size
+CAND001,januszyk_published,1,0.99
+CAND001,agent_split_v2,1,0.99
+CAND001,agent_continuum_v1,1,0.99
+CAND002,januszyk_published,1,0.99
+CAND002,agent_split_v2,1,0.99
+CAND002,agent_continuum_v1,0,0.9
+CAND003,januszyk_published,1,0.99
+CAND003,agent_split_v2,1,0.99
+CAND003,agent_continuum_v1,0,0.9

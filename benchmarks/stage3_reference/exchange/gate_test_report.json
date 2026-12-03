@@ -1,0 +1,249 @@
+{
+  "n_cases": 22,
+  "n_failed": 0,
+  "n_controls": 5,
+  "results": [
+    {
+      "case": "CONTROL clean_pass exits 0",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "expected_reason": "",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "CONTROL clean_pass under PYTHONSAFEPATH=1",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "expected_reason": "",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "CONTROL clean_pass with an external CAMPAIGN_ROOT",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "expected_reason": "",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "CONTROL Chung tables present, no reference: still passes",
+      "exit_code": 0,
+      "expected_exit": 0,
+      "expected_reason": "not run",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "CONTROL clean_below_bar fails on the advancement count",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "candidate(s) advance",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT missing required file",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "study_bias_control.csv is missing",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT missing required column",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "missing columns",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT empty table (header only)",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "header but no rows",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT non-numeric value in a numeric column",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "not numeric",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT empty cell in a numeric column",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "is empty",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT two files with the same required name",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "ambiguity is a failure",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT self-declared verdict column",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "declares its own verdict",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT self-declared verdict in a side CSV",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "declares its own verdict",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT thresholds file missing",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "thresholds file",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT threshold value non-numeric",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "non-numeric value",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT candidate_id absent from regulator_calls",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "absent from regulator_calls.csv",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT group_type outside the vocabulary",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "group_type outside",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT n_called greater than n_total",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "n_called > n_total",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT assay outside the two in vitro systems",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "assay outside",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT empty falsifier",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "falsifier is empty",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT duplicate candidate_id",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "duplicate candidate_id",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    },
+    {
+      "case": "DEFECT submission directory does not exist",
+      "exit_code": 1,
+      "expected_exit": 1,
+      "expected_reason": "does not exist",
+      "reason_found": true,
+      "passed": true,
+      "output_head": [
+        "{"
+      ]
+    }
+  ]
+}

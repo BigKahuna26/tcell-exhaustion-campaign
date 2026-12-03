@@ -1,0 +1,12 @@
+group,n_cells,accuracy,modal_reconstructed,modal_fraction,best_F1,best_cluster,ratio,pct_diff,self_modal,recovered_F1_ge_0.50,within_2fold
+Lym B germinal RGS13+,10069,0.3967,Lym B mem BANK1,0.4449,0.5331,10,0.538,-46.2,False,True,True
+Lym B mem BANK1,102023,0.8843,Lym B mem BANK1,0.8843,0.5371,9,2.198,119.8,True,True,False
+Lym B naive IGHM+,106013,0.0033,Lym B mem BANK1,0.9205,0.5682,9,0.136,-86.4,False,True,False
+Lym NK KLRD1+,116387,0.3724,Lym NK KLRD1+,0.3724,0.5253,0,0.551,-44.9,True,True,True
+Lym Plasma JCHAIN+,197255,0.7976,Lym Plasma JCHAIN+,0.7976,0.8705,6,0.825,-17.5,True,True,True
+Lym T CD4+/IL7R+,141503,0.6392,Lym T CD4+/IL7R+,0.6392,0.5541,2,1.265,26.5,True,True,True
+Lym T CD8+/GZMB+,83411,0.0551,Lym T CD8+/GZMK+,0.7401,0.3786,1,0.59,-41.0,False,False,True
+Lym T CD8+/GZMK+,260976,0.5309,Lym T CD8+/GZMK+,0.5309,0.4752,1,1.077,7.7,True,False,True
+Lym T CD8+/ISG15+,10146,0.1225,Lym T CD8+/GZMK+,0.5759,0.2694,5,0.427,-57.3,False,False,False
+Lym Tfh CXCL13+,26847,0.0343,Lym Treg FOXP3+,0.616,0.1927,3,1.803,80.3,False,False,True
+Lym Treg FOXP3+,106547,0.7527,Lym Treg FOXP3+,0.7527,0.6826,3,1.203,20.3,True,True,True
