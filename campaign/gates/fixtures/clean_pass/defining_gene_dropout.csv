@@ -1,0 +1,4 @@
+candidate_id,effect_size_full,effect_size_without_defining_genes,n_defining_genes_removed
+CAND001,1.42,1.1,180
+CAND002,0.98,0.63,180
+CAND003,0.81,0.22,180

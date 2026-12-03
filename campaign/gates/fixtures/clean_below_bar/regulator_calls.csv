@@ -1,0 +1,4 @@
+candidate_id,regulator,subset,effect_size,pvalue
+CAND001,TOX,tex_term,1.42,0.0001
+CAND002,BATF,tpex,0.98,0.0007
+CAND003,ZEB2,tex_int,0.81,0.0031
