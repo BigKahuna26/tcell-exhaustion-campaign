@@ -255,6 +255,53 @@ regulators, now shown for the canonical exhaustion TFs. The method extension ret
 negative** (no measurable difference, p = 0.135 against a rewired-edge null), reported with the
 caveat that the baseline itself has no signal against the Baxter screen.
 
+## Verdict-integrity audit (2026-12-03)
+
+Prompted by another campaign whose verdict parser read "ACCEPT? No -- see below" and an ACCEPT
+later corrected to REVISE as approvals; one affected task contributed 16 knowledge-base entries.
+Traced through our real workflow -- supervisor submission, task status, curation, knowledge base --
+and exercised as `harness/test_verdict_integrity.py` (18 checks).
+
+**We never had the parser defect.** `decision` is a schema enum (`ACCEPT` / `REVISE`), it is the
+only thing `_after_supervisor` branches on, and nothing anywhere scans rationale text for verdict
+keywords. The test asserts this with reviews whose `notes` literally contain "considered ACCEPT,
+see below; also considered REVISE", because a review may legitimately discuss a rejected
+alternative and keyword scanning cannot tell that from a verdict. Five malformed spellings
+(including the exact string from the incident) are refused, the task stays `in_review`, the
+worker's artifacts are preserved for a clarified resubmission, and nothing reaches the knowledge
+base.
+
+**We DID have the second half, and it was worse than a parse error.** An ACCEPT was
+**unretractable**. The moment it landed the supervisor's claim was released, so a supervisor who
+noticed their own error got `s1 does not hold the supervisor claim on t1` -- a message about
+claims that says nothing about verdicts -- while curation proceeded and published the finding
+anyway. Measured before the fix: `kb=1, state=accepted` with the correction refused. A reviewer
+who caught their own mistake had no way to stop it.
+
+`Campaign.retract_review()` now lets the accepting supervisor correct the verdict while the
+acceptance is still pending (`awaiting_curation` / `awaiting_validation` / `awaiting_novelty` /
+`awaiting_edit`), exposed as `python harness/cli.py retract`. Only that agent may retract, the
+payload must be a well-formed REVISE, the retraction is recorded in
+`review.r<N>.retracted.json` rather than silently replacing the review, and the worker's artifacts
+are untouched. Once a task is `accepted` the findings are published and retraction is refused
+with a message saying the withdrawal is a re-review -- a silent un-publish would leave downstream
+work resting on entries that no longer exist.
+
+**Nothing to remediate.** Checked for curated output: `knowledge_base/`, `results/` and
+`discovery/` hold only their README placeholders, no campaign state exists outside my own
+`/tmp` init smoke-tests, and every `knowledge.json` found has **0 entries**. The campaign has
+never been run for real, so no finding was ever published under the defect.
+
+**Triage authority (same report, second issue).** The other harness repeatedly handed workers
+campaign-wide decisions they had no authority to make. `harness/roles/triage.md` now separates
+three routes: a question the frozen brief already settles is REJECTED citing the clause; a
+genuinely unresolved question of *scope* is REJECTED and routed to the campaign owner, never
+released to a worker; a *scientific* disagreement is RELEASED as a discriminating analysis naming
+the outcome that would favour each side. The test between the last two is whether evidence from
+this atlas could settle it. Duplicate proposals are now consolidated into one released task
+carrying the union of what they asked, with the others rejected by name, rather than the second
+and third being dropped and their additions lost.
+
 ## Still open
 
 Nothing blocking. B4, B5, B7 closed and B17-B23 resolved on 2026-12-03; see above.

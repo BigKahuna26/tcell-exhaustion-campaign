@@ -59,6 +59,22 @@ corrected -- it is now inconsistent, and the export is what downstream work and 
 use. Name in `why` which exported file carries the corrected value, and on the next review confirm
 it does.
 
+## If you accepted and then realise you were wrong
+An ACCEPT moves the task straight on toward curation, and a finding that reaches the knowledge
+base is read by every later agent. If you spot your own error before the task is curated, correct
+it:
+
+    python harness/cli.py retract --agent <ID> --task <T> --file revise.json
+
+`revise.json` is an ordinary supervisor payload carrying `decision: "REVISE"`, its
+`required_changes` and its `revision_scope`. Only the agent who accepted may retract, only while
+the acceptance is still pending, and the retraction is recorded alongside the review rather than
+replacing it silently. The worker's artifacts are untouched and the task returns to them.
+
+Once the task is `accepted` the findings are published and retraction is refused -- withdrawing
+them is a re-review, not a correction. **Retracting your own acceptance is not an embarrassment;
+it is cheaper than every downstream task that would have built on it.**
+
 ## Worker-supplied data (`analyst_supplied`)
 If a verdict or finding RESTS on analyst-supplied data you cannot verify from staged inputs, REVISE
 and require it be grounded, dropped, or the verdict re-scoped. If it is declared and nothing leans on

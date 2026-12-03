@@ -202,6 +202,11 @@ def main():
         if a.cmd == "heartbeat":
             c.heartbeat(a.task, a.agent)
             out({"ok": True})
+        if a.cmd == "retract":
+            # Correct your own ACCEPT before it is curated. Supervisor only, same agent, REVISE
+            # payload. See harness/roles/supervisor.md.
+            payload = json.load(open(a.file))
+            out(c.retract_review(a.task, a.agent, payload))
         if a.cmd == "submit":
             payload = json.load(open(a.file))
             if a.role == "triage":

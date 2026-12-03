@@ -336,6 +336,67 @@ class Campaign:
         if c["expires_at"] < now():
             raise HarnessError("lease expired on %s; claim it again" % tid)
 
+    # ---------- correcting an accepted review ----------
+    # States an ACCEPT moves a task into, before any finding has been published.
+    POST_ACCEPT_STATES = ("awaiting_curation", "awaiting_validation", "awaiting_novelty",
+                          "awaiting_edit")
+
+    def retract_review(self, tid, agent, payload):
+        """Let the supervisor who ACCEPTed a task correct that verdict before it is curated.
+
+        Without this, an ACCEPT is final the moment it lands: the supervisor's claim is released,
+        so a correction fails `_require_claim` with a message about claims that says nothing about
+        the verdict, and curation proceeds to publish the findings anyway. A reviewer who spots
+        their own error has no way to stop it, and the knowledge base gains entries their author
+        has already disowned.
+
+        Only the agent who made the acceptance may retract it, only while the task is still in one
+        of POST_ACCEPT_STATES, and only with a well-formed REVISE payload -- the correction is a
+        verdict, held to the same schema and the same rules as any other. The worker's artifacts
+        are untouched; the task returns to the worker with the required changes.
+
+        Once a task is `accepted` the findings are in the knowledge base and this is refused: a
+        silent un-publish would leave downstream work resting on entries that no longer exist.
+        The caller is told to re-review instead.
+        """
+        with Lock(self.tdir(tid) / ".lock"):
+            st, t = self.status(tid), self.task(tid)
+            r = st["revision"]
+            prior = st.get("agents", {}).get("supervisor_r%d" % r)
+            if prior is None:
+                raise HarnessError("no supervisor verdict on %s revision %d to retract" % (tid, r))
+            if prior != agent:
+                raise HarnessError(
+                    "only the supervisor who accepted %s may correct that verdict (accepted by "
+                    "%s, retraction attempted by %s)" % (tid, prior, agent))
+            if st["state"] not in self.POST_ACCEPT_STATES:
+                raise HarnessError(
+                    "cannot retract the verdict on %s from state %r. Retraction is possible only "
+                    "while the acceptance is pending (%s); once the task is accepted its findings "
+                    "are in the knowledge base and must be withdrawn by re-review, not by "
+                    "retraction." % (tid, st["state"], ", ".join(self.POST_ACCEPT_STATES)))
+            problems = validate(schemas.ROLE_SCHEMAS["supervisor"], payload)
+            if not problems:
+                problems = rules.CHECKERS["supervisor"](payload, expected_task_id=tid)
+            if not problems and payload.get("decision") != "REVISE":
+                problems = ["a retraction must carry decision REVISE; to leave the acceptance "
+                            "standing, do nothing"]
+            if problems:
+                return {"ok": False, "problems": problems, "state": st["state"]}
+
+            write_json(self.tdir(tid) / ("review.r%d.json" % r), payload)
+            write_json(self.tdir(tid) / ("review.r%d.retracted.json" % r),
+                       {"retracted_by": agent, "at": now(),
+                        "reason": payload.get("required_changes")})
+            t["revision_notes"].append(payload["required_changes"])
+            write_json(self.tdir(tid) / "task.json", t)
+            st["revision"] = r + 1
+            st["claim"] = None
+            st["state"] = "queued"
+            write_json(self.tdir(tid) / "status.json", st)
+            self.event("retract_review", task=tid, agent=agent, revision=r)
+            return {"ok": True, "problems": [], "state": "queued"}
+
     # ---------- packets: what an agent is shown ----------
     def packet(self, tid, role):
         t, st = self.task(tid), self.status(tid)
