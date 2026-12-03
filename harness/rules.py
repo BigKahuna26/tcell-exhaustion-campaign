@@ -55,6 +55,14 @@ def check_supervisor_consistency(payload, expected_task_id=None):
         p.append("decision is REVISE with no required_changes")
     if decision == "ACCEPT" and changes:
         p.append("decision is ACCEPT but required_changes is non-empty (use notes)")
+    scope = payload.get("revision_scope")
+    if decision == "REVISE" and scope is None:
+        p.append("decision is REVISE without a revision_scope -- declare CLAIMS_ONLY (the "
+                 "computation is verified, only the claims are wrong, so the tables and scripts "
+                 "are preserved and rewritten against) or REANALYSIS (the correction changes the "
+                 "conclusion, or the computation itself is wrong)")
+    if decision == "ACCEPT" and scope is not None:
+        p.append("decision is ACCEPT but revision_scope is %r -- scope applies to REVISE only" % (scope,))
     for i, c in enumerate(payload.get("unsupported_claims") or []):
         if not (c.get("quote") or "").strip():
             p.append("unsupported_claims[%d] has an empty quote" % i)

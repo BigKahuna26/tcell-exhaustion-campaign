@@ -90,6 +90,10 @@ SUPERVISOR_SCHEMA = {
     "properties": {
         "task_id": {"type": "string"},
         "decision": {"type": "string", "enum": ["ACCEPT", "REVISE"]},
+        # REVISE only: CLAIMS_ONLY preserves the verified tables/scripts and rewrites the claims
+        # against them; REANALYSIS reopens the computation. See harness/roles/supervisor.md.
+        "revision_scope": {"type": ["string", "null"],
+                           "enum": ["CLAIMS_ONLY", "REANALYSIS", None]},
         # each claim or number you verified, and how (file + value, or the command)
         "checked": {"type": "array", "items": {"type": "string"}},
         # worker commands you re-ran yourself; an ACCEPT of a result with commands needs >= 1 matched re-run

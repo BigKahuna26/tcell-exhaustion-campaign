@@ -1,0 +1,192 @@
+{
+  "generated_utc": "2026-12-03T18:09:20+00:00",
+  "environment": "tcell-campaign (anndata 0.12.19, scanpy 1.11.5, pandas 2.3.3, h5py 3.16.0)",
+  "inputs": {
+    "expression": "januszyk2026/full/januszyk_human_lymphoid_full.h5ad",
+    "split": "januszyk2026/metadata/januszyk_split_v1.csv",
+    "small_tier_used": false,
+    "n_cells_file": 1582907,
+    "n_genes_file": 19923,
+    "X_contents": "raw integer counts (row sums equal obs.nCount_RNA exactly)"
+  },
+  "step1_selection": {
+    "rule": "obs['cellType_fine'] in CD4_LABELS (exact string match, no regex, no marker gating)",
+    "cd4_labels": [
+      "Lym T CD4+/IL7R+",
+      "Lym Treg FOXP3+",
+      "Lym Tfh CXCL13+"
+    ],
+    "cd8_labels_excluded": [
+      "Lym T CD8+/GZMK+",
+      "Lym T CD8+/GZMB+",
+      "Lym T CD8+/ISG15+"
+    ],
+    "lymphoid_tier_label_vocabulary_n": 11,
+    "non_T_labels_excluded": [
+      "Lym Plasma JCHAIN+",
+      "Lym NK KLRD1+",
+      "Lym B naive IGHM+",
+      "Lym B mem BANK1",
+      "Lym B germinal RGS13+"
+    ],
+    "n_selected": 387939,
+    "n_selected_per_label": {
+      "Lym T CD4+/IL7R+": 189321,
+      "Lym Treg FOXP3+": 157648,
+      "Lym Tfh CXCL13+": 40970
+    }
+  },
+  "step2_verification": {
+    "split_csv_rows": 206,
+    "split_csv_unique_studies": 190,
+    "split_csv_dup_study_cancer_pairs": 0,
+    "cd4_rows_before_merge": 387939,
+    "cd4_study_cancer_pairs": 172,
+    "cd4_pairs_missing_from_split_csv": 0,
+    "cd4_rows_after_merge": 387939,
+    "merge_row_count_unchanged": true,
+    "cd4_cells_with_null_split_after_merge": 0,
+    "cd4_cell_ids_unique": true,
+    "cd4_n_unique_cell_ids": 387939,
+    "cd4_max_splits_per_cell_id": 1,
+    "cd4_n_cell_ids_with_more_than_one_split": 0,
+    "cd4_rows_after_study_only_join": 426725,
+    "study_only_join_row_inflation": 38786,
+    "cd4_cells_join_split_matches_packaged_split": 387939,
+    "cd4_cells_join_split_disagrees_with_packaged": 0,
+    "cd4_split_counts": {
+      "development": 274897,
+      "validation_study": 87022,
+      "validation_cancer": 26020
+    }
+  },
+  "step3_usable_expression_subset": {
+    "scope": "ALL 274,897 CD4-lineage development cells - no subsampling",
+    "n_cells": 274897,
+    "n_genes": 19923,
+    "read_strategy": "anndata.io.sparse_dataset CSR fancy-index, 20,000-cell blocks, streamed",
+    "wall_seconds_full_pass": 27.1,
+    "peak_rss_gb": 4.0,
+    "genes_detected_in_at_least_one_cell": 19921,
+    "genes_detected_in_zero_cells": 2,
+    "median_counts_per_cell": 3206.0,
+    "median_genes_per_cell": 1284.0,
+    "mean_genes_per_cell": 1382.1,
+    "counts_per_cell_quartiles": [
+      2055.0,
+      3206.0,
+      4705.0
+    ],
+    "marker_detection_rate_all_cd4_dev": {
+      "CD4": 0.2731,
+      "IL7R": 0.6704,
+      "FOXP3": 0.2149,
+      "CXCL13": 0.0915,
+      "CTLA4": 0.3375,
+      "CCR7": 0.315
+    },
+    "marker_detection_rate_by_label": {
+      "Lym T CD4+/IL7R+": {
+        "CD4": 0.2091,
+        "IL7R": 0.7755,
+        "FOXP3": 0.0334,
+        "CXCL13": 0.0406,
+        "CTLA4": 0.1446,
+        "CCR7": 0.4088
+      },
+      "Lym Treg FOXP3+": {
+        "CD4": 0.3452,
+        "IL7R": 0.552,
+        "FOXP3": 0.4974,
+        "CXCL13": 0.05,
+        "CTLA4": 0.569,
+        "CCR7": 0.1863
+      },
+      "Lym Tfh CXCL13+": {
+        "CD4": 0.3249,
+        "IL7R": 0.5863,
+        "FOXP3": 0.0508,
+        "CXCL13": 0.5243,
+        "CTLA4": 0.4358,
+        "CCR7": 0.3317
+      }
+    },
+    "n_cells_per_label_development": {
+      "Lym T CD4+/IL7R+": 141503,
+      "Lym Treg FOXP3+": 106547,
+      "Lym Tfh CXCL13+": 26847
+    },
+    "cd8_transcript_detection_in_cd4_selection": {
+      "CD8A": 0.1434,
+      "CD8B": 0.1076
+    },
+    "defining_marker_enrichment_vs_other_two_cd4_labels": {
+      "IL7R_in_Lym_T_CD4+/IL7R+": {
+        "rate": 0.7755,
+        "ratios": [
+          1.4,
+          1.32
+        ],
+        "note": "weakly specific - IL7R is broadly expressed across all three CD4 states"
+      },
+      "FOXP3_in_Lym_Treg_FOXP3+": {
+        "rate": 0.4974,
+        "ratios": [
+          14.91,
+          9.8
+        ]
+      },
+      "CXCL13_in_Lym_Tfh_CXCL13+": {
+        "rate": 0.5243,
+        "ratios": [
+          12.91,
+          10.48
+        ]
+      }
+    }
+  },
+  "step5_hazards_measured": {
+    "gamma_delta_genes_tested": [
+      "TRDC",
+      "TRGC1",
+      "TRGC2",
+      "TRDV1",
+      "TRDV2"
+    ],
+    "cd4_dev_cells_with_any_gd_transcript": 29206,
+    "cd4_dev_cells_with_any_gd_transcript_frac": 0.1062,
+    "of_those_also_detecting_TRAC_or_TRBC": 26550,
+    "note": "permissive any-of-5-genes rule; not the rule behind the documented ~8,200 CD8 figure"
+  },
+  "step5_reference_inventory_staged_only": {
+    "projectils_CD8T_human_ref_v1": {
+      "n_cells": 10045,
+      "cd4_states": 0,
+      "states": [
+        "CD8.CM",
+        "CD8.EM",
+        "CD8.TEX",
+        "CD8.NaiveLike",
+        "CD8.TEMRA",
+        "CD8.TPEX",
+        "CD8.MAIT"
+      ]
+    },
+    "projectils_ref_TILAtlas_mouse_v1": {
+      "n_cells": 16803,
+      "cd4_states": 4,
+      "cd4_state_counts": {
+        "Treg": 2168,
+        "Th1": 1660,
+        "Tfh": 1043,
+        "CD4_NaiveLike": 503
+      },
+      "cd4_cells_total": 5374,
+      "species": "mouse"
+    },
+    "projectils_human_CD4_TIL_map": {
+      "staged": false,
+      "status": "OFF LIMITS - built from Zheng 2021 (GSE156728), which supplies the scored Zheng CD8 validation split"
+    }
+  }
+}

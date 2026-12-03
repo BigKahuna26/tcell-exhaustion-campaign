@@ -217,10 +217,31 @@ def score(submission_dir, thresholds_path):
         crit = {}
 
         def group_stat(gt, min_groups):
+            """Reproducibility across UNIQUE groups of one type.
+
+            Counts distinct group identifiers, not rows. Counting rows lets the same patient
+            contribute twice -- a donor who appears in two studies, or two labels/contrasts drawn
+            from one cohort -- and inflates apparent independent replication. Measured on the
+            fixtures: five rows carrying donor ids P1, P1, P2, P3, P4 is four patients, and
+            row-counting passed the five-donor bar on it.
+            """
             rows = [r for r in rep if r["group_type"] == gt]
-            n = len(rows)
-            frac = (sum(1 for r in rows if _f(r, "n_called") / _f(r, "n_total") > 0.5) / n) if n else 0.0
-            return {"n_groups": n, "fraction_of_groups_reproducing": round(frac, 4),
+            seen = {}
+            for r in rows:
+                g = str(r["group"]).strip()
+                if g in seen:
+                    raise ScoringError(
+                        "reproducibility.csv: candidate %s has %s group %r more than once. Each "
+                        "group is one independent unit and must appear once; if the same donor or "
+                        "study contributed through several contrasts, aggregate them into one row "
+                        "before scoring, because two rows for one patient are not two replicates."
+                        % (cid, gt, g))
+                seen[g] = r
+            n = len(seen)
+            frac = (sum(1 for r in seen.values()
+                        if _f(r, "n_called") / _f(r, "n_total") > 0.5) / n) if n else 0.0
+            return {"n_unique_groups": n, "n_rows": len(rows),
+                    "fraction_of_groups_reproducing": round(frac, 4),
                     "min_groups_required": min_groups,
                     "pass": bool(n >= min_groups and frac >= th["min_group_fraction"])}
 
@@ -260,10 +281,35 @@ def score(submission_dir, thresholds_path):
             "variants": sorted({r["annotation_variant"] for r in st}),
             "pass": bool(len(called) >= th["min_annotation_variants"])}
 
+        # --- Independent-evidence census (REPORTED, not a pass/fail gate) ---------------
+        # Counts the units supporting the claim and marks the ones whose identifier the staged
+        # data does not carry. An identifier that is UNAVAILABLE is reported as None, never as a
+        # count: absence of a sample id is not evidence of one sample. `shared_patient_units`
+        # names unit pairs the submission itself declared as drawn from the same patients -- those
+        # are sensitivity checks, not independent replication, and the patients count once.
+        census = {}
+        for unit, gt in (("donors", "donor"), ("studies", "study"), ("cancer_types", "tumour_type"),
+                         ("samples", "sample")):
+            rows_u = [r for r in rep if r["group_type"] == gt]
+            census[unit] = (len({str(r["group"]).strip() for r in rows_u}) if rows_u else None)
+        census["cells"] = (sum(_f(r, "n_cells") for r in rep if r["group_type"] == "donor")
+                           or None)
+        shared = sorted({str(r.get("shares_patients_with") or "").strip()
+                         for r in rep} - {""})
+        crit_independence = {
+            "counts": census,
+            "identifiers_unavailable": sorted(k for k, v in census.items() if v is None),
+            "shared_patient_units": shared,
+            "note": ("units with an unavailable identifier are None, not 0 and not 1; "
+                     "units listed in shared_patient_units are sensitivity checks on the same "
+                     "patients and are not independent replication"),
+        }
+
         adv = all(crit[k]["pass"] for k in crit)
         per[cid] = {"regulator": [r for r in calls if r["candidate_id"] == cid][0]["regulator"],
                     "subset": [r for r in calls if r["candidate_id"] == cid][0]["subset"],
-                    "criteria": crit, "advances": bool(adv),
+                    "criteria": crit, "evidence_independence": crit_independence,
+                    "advances": bool(adv),
                     "has_hypothesis": any(r["candidate_id"] == cid for r in tables["hypotheses.csv"])}
 
     advancing = sorted(c for c, v in per.items() if v["advances"])

@@ -89,12 +89,87 @@ against a simple baseline on the same data, ablate the added layer, and report w
 A credible negative is a full result; the measured precedent that removing `tf_target` *raised* the
 reference hit rate from 0.059 to 0.084 is cited on the card so the risk is concrete.
 
+**B14-B16 (2026-12-03) — three workflow issues raised from a separate campaign, checked against
+the harness before changing anything.** Most were already handled; the audit is recorded here so
+nobody re-opens them.
+
+*Already handled, no change made:* the recoverable backlog exists — `triage.md`'s
+`release_to_stage` lets a sound follow-up wait for the stage that needs it "without holding the
+current gate". Stopped-is-not-refuted is enforced twice in `rules.py`: `decision REFUTED needs at
+least one failed check` (a quota stop has no failed check) and `blocked is true but
+verdict.evaluable is true` ("could not run, yet evaluated"). An ACCEPT could already carry
+`unsupported_claims` with instructions for restating them.
+
+**B14 — follow-up priority was never written down.** Triage's only test was "changes the next
+stage's decisions", which does not capture a follow-up that would *invalidate* downstream work.
+`triage.md` now carries the override: a split-assignment error, a lineage-selection error, a
+development/validation leak, or a label that does not mean what downstream work assumed runs
+IMMEDIATELY in the current stage, because everything built on them inherits the defect. Optional
+reproduction refinements go to the backlog, with the instruction to protect time for the
+worker-supervisor discovery loop. Inside discovery the test changes: prefer the follow-up that
+**distinguishes competing explanations** (does the subset survive removal of the dominant study?)
+over one that adds precision to the favoured one.
+
+**B15 — a verified computation was discarded to fix a sentence.** A denominator or wording error
+that a verdict *rested on* forced a full REVISE and a full re-run. Reviews now carry
+`revision_scope`: **`CLAIMS_ONLY`** preserves the tables and scripts and rewrites the claims
+against those existing outputs, with the worker forbidden to recompute; **`REANALYSIS`** reopens
+the computation. The test between them is whether the corrected version still says the same thing
+about the biology. `supervisor.md` also now requires that an accepted correction **reach the
+exported artefacts** — a number fixed only in the narrative while the old value stands in the
+exported map or shortlist is not corrected, it is inconsistent. Enforced in `rules.py` (REVISE
+without a scope, and ACCEPT carrying one, are both rejected) with three new selftest checks.
+
+**B16 — the scorer counted rows, not unique groups. This was a live bug, not a documentation
+gap.** `group_stat` computed `n = len(rows)` over `reproducibility.csv`, so the same patient
+contributing through two studies counted as two donors: rows carrying donor ids P1, P1, P2, P3, P4
+is four patients and **cleared the five-donor bar**. Multiple labels, contrasts or reference
+datasets drawn from the same patients are sensitivity checks, not independent replication. The
+scorer now counts distinct identifiers and raises on a repeated `(candidate, group_type, group)`,
+because two rows for one patient make `n_called` ambiguous as well as inflating the count. Each
+candidate also gets a reported `evidence_independence` census — cells, samples, donors, studies,
+cancer types — in which **an unavailable identifier is reported as `None`, never as 0 or 1**, and
+any units the submission declares as drawn from the same patients are named. Regression fixture
+"DEFECT same donor counted twice as independent replication" added; the gate suite is now 23/23
+and the harness selftest 52/52.
+
+**B7 — CLOSED (2026-12-03). The CD4 selection was exercised on real staged data.**
+`docs/CD4_SELECTION.md`, with `benchmarks/cd4_coverage.csv` and `benchmarks/cd4_smoke_test.json`.
+No subsampling, no deviations. The packaged `split` column was dropped and re-derived by join so
+the join was tested rather than assumed: 387,939 CD4 cells in, 387,939 out, `validate="many_to_one"`
+passed, 0 null splits, cell ids unique, max 1 split per cell, and 387,939/387,939 agreement with the
+packaged column. The study-only hazard reproduced — joining on `study` alone inflates the CD4
+selection to 426,725 rows (+38,786). CD4 by split: development **274,897**, validation_study 87,022,
+validation_cancer 26,020; every prior audit figure reconciled exactly, none disputed. The full
+274,897-cell development subset loads in 27.1 s at 4.0 GB peak, 19,921/19,923 genes detected, median
+3,206 counts and 1,284 genes per cell.
+
+Four findings worth carrying forward, none of which were assumed:
+- **`Lym T CD4+/IL7R+` is not an IL7R-defined population.** FOXP3 enriches 14.9x/9.8x in Treg and
+  CXCL13 12.9x/10.5x in Tfh, but IL7R only **1.40x/1.32x**. Read that label as the residual
+  non-Treg, non-Tfh CD4 compartment. (The sub-agent asserted uniform marker coherence first and
+  corrected itself on measurement.)
+- **CD4 transcript is detected in only 27.3% of CD4-lineage cells**, and CD8A in 14.3% of them.
+  Per-cell marker gating is not a valid substitute for the cluster-level label; a naive purity
+  check will report alarming and expected "contamination".
+- **There is no staged, human, Zheng-free CD4 reference map.** ProjecTILs' human CD4 map is built
+  from GSE156728, whose BCL/ESCA/MM/PACA cells are the scored validation set, so the leak is
+  donor-level. Three options remain: the atlas's own development labels as an internal reference
+  (zero new staging, three states only), `ref_TILAtlas_mouse_v1` cross-species (5,374 CD4 cells),
+  or literature signature scoring with no map.
+- **A CD4 exhaustion axis built on CXCL13 is confounded** with the CD8 readout the campaign already
+  scores, since CXCL13 defines both `Lym Tfh CXCL13+` and CD8 Tex. The CD4 arm needs its own state
+  definition before claiming an exhaustion result.
+
+**B13 (found by B7, fixed) — the γδ rule was quoted without its definition.** The brief cited
+"~8,200 cells" while the rule `TRDC >= 2 & TRGC1 + TRGC2 >= 1` lived only in `RECONSTRUCTION.md`,
+so the figure could not be reconciled against any other measurement. A permissive rule on the CD4
+selection flags 10.62%, of which 90.9% also carry TRAC or TRBC. The brief now carries the rule
+beside the number and both figures, labelled as non-comparable.
+
 ## Still open
 
-**B7 — CD4 is reachable but not exercised.** The brief now requires a documented, split-aware CD4
-selection and `AGENTS.md` carries it; no CD4 run has been performed. 274,897 CD4-lineage
-development cells are reachable; the ProjecTILs human CD4 TIL map remains unusable as a reference
-(built from Zheng 2021, would leak into the Zheng validation split).
+Nothing. B4, B5 and B7 closed 2026-12-03; see above.
 
 ## Also found, unrelated to the acceptance test
 

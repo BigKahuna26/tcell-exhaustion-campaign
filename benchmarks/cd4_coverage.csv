@@ -1,0 +1,19 @@
+lineage,cellType_fine,split,n_cells
+CD4_lineage,Lym T CD4+/IL7R+,development,141503
+CD4_lineage,Lym T CD4+/IL7R+,validation_study,38431
+CD4_lineage,Lym T CD4+/IL7R+,validation_cancer,9387
+CD4_lineage,Lym Tfh CXCL13+,development,26847
+CD4_lineage,Lym Tfh CXCL13+,validation_study,10160
+CD4_lineage,Lym Tfh CXCL13+,validation_cancer,3963
+CD4_lineage,Lym Treg FOXP3+,development,106547
+CD4_lineage,Lym Treg FOXP3+,validation_study,38431
+CD4_lineage,Lym Treg FOXP3+,validation_cancer,12670
+CD8,Lym T CD8+/GZMB+,development,83411
+CD8,Lym T CD8+/GZMB+,validation_study,27319
+CD8,Lym T CD8+/GZMB+,validation_cancer,7493
+CD8,Lym T CD8+/GZMK+,development,260976
+CD8,Lym T CD8+/GZMK+,validation_study,74094
+CD8,Lym T CD8+/GZMK+,validation_cancer,20783
+CD8,Lym T CD8+/ISG15+,development,10146
+CD8,Lym T CD8+/ISG15+,validation_study,2461
+CD8,Lym T CD8+/ISG15+,validation_cancer,685

@@ -226,6 +226,32 @@ def case_missing_submission_dir(tmp):
     return run_gate(os.path.join(tmp, "does_not_exist")), 1, "does not exist"
 
 
+def case_same_donor_counted_twice(tmp):
+    """One patient contributing through two studies must not count as two donors.
+
+    The scorer counted ROWS of reproducibility.csv, so a repeated donor id inflated apparent
+    independent replication: five rows carrying P1, P1, P2, P3, P4 is four patients and used to
+    clear the five-donor bar. Multiple contrasts or reference datasets drawn from the same
+    patients are sensitivity checks, not replication, and the patients count once.
+    """
+    d = copy_clean(tmp)
+    path = os.path.join(d, "reproducibility.csv")
+    with open(path, newline="") as fh:
+        rows = list(csv.reader(fh))
+    hdr, body = rows[0], rows[1:]
+    gt_i, grp_i = hdr.index("group_type"), hdr.index("group")
+    donor = [r for r in body if r[gt_i] == "donor"]
+    if not donor:
+        raise AssertionError("fixture has no donor rows; the case would not test anything")
+    dup = list(donor[0])
+    dup[grp_i] = donor[-1][grp_i]          # repeat an existing donor id
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(hdr)
+        w.writerows(body + [dup])
+    return run_gate(d), 1, "more than once"
+
+
 CASES = [
     ("CONTROL clean_pass exits 0", case_clean_pass),
     ("CONTROL clean_pass under PYTHONSAFEPATH=1", case_clean_pass_safepath),
@@ -249,6 +275,7 @@ CASES = [
     ("DEFECT empty falsifier", case_empty_falsifier),
     ("DEFECT duplicate candidate_id", case_duplicate_candidate_id),
     ("DEFECT submission directory does not exist", case_missing_submission_dir),
+    ("DEFECT same donor counted twice as independent replication", case_same_donor_counted_twice),
 ]
 
 

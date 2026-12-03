@@ -20,3 +20,27 @@ Every follow-up released into its parent's stage holds that stage's gate. In Sta
 current stage only what changes the next stage's decisions; a sound follow-up that matters later is
 RELEASED with `release_to_stage` set to the stage that needs it (e.g. 3), where it waits without holding
 the current gate.
+
+## Priority -- which follow-ups cannot wait
+
+One class overrides the rule above. **A follow-up that could INVALIDATE a downstream result runs
+immediately, in the current stage, even late in a stage and even if the stage is otherwise ready to
+close.** The test is not "does this improve the reproduction" but "if this is wrong, is work that
+depends on it wrong too". A split-assignment error, a lineage-selection error, a leak between
+development and validation, or a label that does not mean what downstream work assumed are all in
+this class: everything built on them inherits the defect, so deferring them to a later stage defers
+a correction into results that already used the bad input.
+
+Everything else about reproduction is **optional refinement**: a closer match to a published
+number, a prettier integration, an extra seed. Those are RELEASED with `release_to_stage` into the
+backlog. They are recoverable, they do not hold a gate, and a campaign that lets them hold one will
+spend its budget on reproduction and never reach the discovery it exists to do. **Protect time for
+the worker-supervisor discovery loop: once the reproduction criteria are satisfied, annotation and
+regulatory work begin.**
+
+Inside discovery the same priority applies, with a different test: **prefer the follow-up that
+DISTINGUISHES COMPETING BIOLOGICAL EXPLANATIONS** over one that adds detail to an explanation
+already favoured. Testing whether a proposed effector-like exhausted subset survives removal of a
+dominant study is worth a revision cycle, because the two explanations -- real population versus
+one cohort's signature -- predict different outcomes. Measuring that subset's properties more
+precisely is not, because no competing explanation is eliminated by it.

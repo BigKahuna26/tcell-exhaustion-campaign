@@ -261,7 +261,12 @@ controls leaked, as fractions with denominators.
   Both come from the Stage 1 audit (`docs/RECONSTRUCTION.md`) and both can manufacture a
   plausible-looking "effector-like" subset:
   (i) about **8,200 development cells carrying γδ TCR transcript** sit inside the CD8 selection
-  labelled as αβ CD8 states, and the NK label carries more TRDC per cell than any CD8 label;
+  labelled as αβ CD8 states, and the NK label carries more TRDC per cell (mean 0.936) than any CD8
+  label (0.198–0.307). **The rule is `TRDC >= 2 & TRGC1 + TRGC2 >= 1`** (8,231 cells) — quote it
+  whenever you quote the number, because a permissive rule gives a very different answer and the
+  two are not comparable. Measured: on the CD4 development selection a permissive `>= 1 count of
+  any of TRDC/TRGC1/TRGC2/TRDV1/TRDV2` flags 29,206 of 274,897 cells (10.62%), of which 90.9% also
+  carry TRAC or TRBC — that is the permissive rule's false-positive rate, not a γδ prevalence;
   (ii) an all-cell k=15 kNN graph **fragments into 7,404 components**, with 111,168 cells in
   micro-clusters and 97.8% of those from GSE167036 — the authors' sketch step suppresses this
   entirely, so a worker who skips the sketch will see study-specific structure.
