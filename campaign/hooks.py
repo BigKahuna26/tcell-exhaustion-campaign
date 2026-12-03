@@ -215,6 +215,15 @@ def _defined_names(payload):
     return defined
 
 
+# All-caps tokens that EXTEND a T cell state prefix (TEXGLYCO, TRMLIKE, TPEXNEW) are candidate
+# invented names, not gene symbols. The prefix list is the state roots in Masopust 2026 Table 5
+# and docs/nomenclature.md; the trailing {2,} requires real extra characters, so the bare state
+# names themselves fall through to the vocabulary check rather than being flagged here.
+_STATE_PREFIX_EXTENSION = re.compile(
+    r"^(?:TEXTERM|TEXPROG|TEXINT|TEXEFF|TEMRA|TSCM|TPEX|TEX|TRM|TEM|TCM|TREG|TFH|TH1|TH2|TH17)"
+    r"[A-Z0-9]{2,}$")
+
+
 def box2_problems(payload):
     """Masopust Box 2: every invented population name needs a marker-level definition. [] = pass."""
     vocab = published_vocabulary()
@@ -226,7 +235,13 @@ def box2_problems(payload):
             tok = m.group(0)
             body = tok.split("/")[-1]
             if not re.search(r"[a-z]", body[1:]):          # gene symbols / acronyms are all upper case
-                continue
+                # ...but an invented state name can be all upper case too, and skipping every
+                # all-caps token let TEXGLYCO through the gate while Tex-glyco was caught. Only
+                # tokens that EXTEND a known T cell state prefix are pulled back in; a bare gene
+                # symbol (GZMB, PDCD1, TOX) matches no prefix and is still skipped, and a
+                # published all-caps name is caught by the vocabulary check just below.
+                if not _STATE_PREFIX_EXTENSION.match(body):
+                    continue
             key = _norm_name(tok)
             if key in vocab or key in _ENGLISH_T or tok.lower() in _ENGLISH_T:
                 continue
