@@ -16,6 +16,11 @@ Exit status 0 only if every required check passes.
 import argparse, hashlib, json, os, subprocess, sys
 
 DATA = os.environ.get("TCELL_DATA", "/Users/trentoncampos/Documents/tcell-exhaustion-data")
+# Repo files live in the CHECKOUT, not the data root. They were previously looked up under
+# $TCELL_DATA, which only passed on a machine that happened to mirror copies there; a fresh
+# clone reported FAIL on a healthy repo.
+REPO = os.environ.get("CAMPAIGN_REPO") or os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))
 OK, BAD = [], []
 
 
@@ -82,13 +87,27 @@ def main():
         "benchmarks/_sealed/truth_v2.csv.gz",
         "januszyk2026/intermediate/januszyk_human_cd8_intermediate.h5ad",
         "januszyk2026/full/januszyk_human_lymphoid_full.h5ad",
-        "reference/chung_tf_reference.csv",
-        "benchmarks/score3.py", "benchmarks/stage3_baselines.csv",
     ]
     for rel in need:
         p = os.path.join(DATA, rel)
         chk(rel, os.path.exists(p) and os.path.getsize(p) > 0,
             f"{os.path.getsize(p)/1e6:.1f} MB" if os.path.exists(p) else "absent")
+
+    # Large reference tables are staged rather than committed (interactions_human.csv is 66 MB),
+    # so they are looked for under $TCELL_DATA; the rest ship in the repo.
+    for rel in ["reference/interactions_human.csv", "reference/protein_study_bias.csv"]:
+        p = os.path.join(DATA, rel)
+        chk(rel, os.path.exists(p) and os.path.getsize(p) > 0,
+            f"{os.path.getsize(p)/1e6:.1f} MB" if os.path.exists(p) else
+            "absent -- card s3-03 needs this and cannot rebuild it offline")
+
+    print("\n== 2b. repo files ==")
+    for rel in ["reference/chung_tf_reference.csv", "reference/baxter_epi_reference.csv",
+                "benchmarks/score3.py", "benchmarks/score3_januszyk.py",
+                "benchmarks/stage3_thresholds.csv"]:
+        p = os.path.join(REPO, rel)
+        chk(rel, os.path.exists(p) and os.path.getsize(p) > 0,
+            f"{os.path.getsize(p)/1e3:.1f} kB" if os.path.exists(p) else "absent (run from the campaign repo)")
 
     print("\n== 3. cisTarget databases ==")
     cdir = os.path.join(DATA, "cistarget")
@@ -144,8 +163,8 @@ def main():
         print("  [skip] --quick")
     else:
         sub = os.path.join(here, "stage3_baselines", "expression_z")
-        ref = os.path.join(DATA, "reference", "chung_tf_reference.csv")
-        scorer = os.path.join(DATA, "benchmarks", "score3.py")
+        ref = os.path.join(REPO, "reference", "chung_tf_reference.csv")
+        scorer = os.path.join(REPO, "benchmarks", "score3.py")
         if not (os.path.isdir(sub) and os.path.exists(ref) and os.path.exists(scorer)):
             chk("scorer round-trip", False,
                 "need stage3_baselines/expression_z next to this script", required=False)

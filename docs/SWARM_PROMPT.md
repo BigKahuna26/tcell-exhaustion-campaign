@@ -48,6 +48,19 @@ Independence rules (these make the results credible):
     returned "ok": true and that status is consistent; scientific review happens only through the
     supervisor, validator and novelty roles.
   - Agents do not commit analysis outputs to git; results live in CAMPAIGN_STATE. Worktrees are for code.
+Antigravity settings (these change what actually happens, not just style):
+  - Spawn every agent with workspace: "inherit", NOT "share" or "branch". Workers never edit repo
+    files -- all output goes under $CAMPAIGN_STATE -- so per-agent worktrees buy nothing and 20+ of
+    them is pure overhead.
+  - Spawn a FRESH agent (new id, never a reused conversation) for every supervisor, validator,
+    novelty and judge. Reusing a worker's own conversation for its review destroys the independence
+    the role exists to provide, and the harness cannot detect it.
+  - Use the schedule tool for periodic checks and the 14:15 / 14:30 cutoffs; react to board updates.
+    Antigravity agents are event-driven -- a shell sleep loop burns a turn and a quota slot doing
+    nothing.
+  - Before dispatching anyone, confirm $TCELL_DATA, $CAMPAIGN_STATE and the conda env directory are
+    whitelisted in the terminal sandbox. They are outside the workspace, and unwhitelisted every
+    worker command either fails or blocks on a manual approval, which ends unattended operation.
 Guards: three identical failures in one role = infrastructure; stop that role and tell the human.
 Log one line per dispatch and gate to $CAMPAIGN_STATE/tcell-exhaustion-v1/orchestrator.log.
 ```
@@ -88,7 +101,8 @@ You have no other instructions. Do not read other agents' conversations or files
 ```
 Roles: worker, supervisor, validator, novelty, curator, editor, triage, judge.
 
-## 3b. Coordinator settings that matter in Antigravity
+## 3b. Coordinator settings that matter in Antigravity (reference copy; the
+## operative copy is inside the Section 2 paste block above)
 
 - **Spawn agents with `workspace: "inherit"`**, not `"share"` or `"branch"`. Workers never edit
   repo files — every output goes under `$CAMPAIGN_STATE` — so per-agent git worktrees buy nothing

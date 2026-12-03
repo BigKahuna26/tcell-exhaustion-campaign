@@ -47,7 +47,7 @@ Notes from the pre-hackathon dry run (all numbers on DEVELOPMENT cells, n = 1,16
   relative to GZMK+ (33.8% vs 2.4% of the development pool). Do not use it for composition.
 - `januszyk_split_v1.csv` must be joined on **(study, cancer)**, not `study`. Four studies
   (GSE123813, GSE125449, GSE151530, GSE189903) are split by cancer; a study-only join inflates the
-  atlas from 12,855,771 to 13,189,066 rows. AGENTS.md section 3 names the wrong key. Both readings
+  atlas from 12,855,771 to 13,189,066 rows. AGENTS.md section 3 now names the same key. Both readings
   put all four in validation, so no development data is at risk.
 - Expected agreement at resolution 0.5 (11 clusters, matching the published count): exact-label
   accuracy 0.5263, ARI 0.3552, NMI 0.4305, lineage accuracy 0.7302. Floors: majority class 0.2248,
