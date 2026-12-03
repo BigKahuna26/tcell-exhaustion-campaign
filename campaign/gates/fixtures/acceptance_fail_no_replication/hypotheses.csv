@@ -1,0 +1,2 @@
+candidate_id,regulator,partner_or_pathway,subset,direction,predicted_molecular_readout,predicted_cell_state_readout,assay,falsifier,population_confidence,mechanism_confidence
+effector_like_exh_01,BATF,ARID2 / PBAF complex,effector_like_exhausted,KO,loss of PBAF-dependent accessibility at BATF targets; reduced GZMB and IFNG transcript,shift out of effector-like exhausted toward terminally exhausted,NALM6_repeated_antigen,BATF KO reduces the population without changing PBAF-target accessibility,high,low

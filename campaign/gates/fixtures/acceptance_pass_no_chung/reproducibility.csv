@@ -1,0 +1,15 @@
+candidate_id,group_type,group,n_cells,n_called,n_total
+effector_like_exh_01,tumour_type,BC,1200,1,1
+effector_like_exh_01,tumour_type,OV,1200,1,1
+effector_like_exh_01,tumour_type,RC,1200,1,1
+effector_like_exh_01,tumour_type,UCEC,1200,1,1
+effector_like_exh_01,tumour_type,THCA,1200,1,1
+effector_like_exh_01,donor,P1,300,1,1
+effector_like_exh_01,donor,P2,300,1,1
+effector_like_exh_01,donor,P3,300,1,1
+effector_like_exh_01,donor,P4,300,1,1
+effector_like_exh_01,donor,P5,300,1,1
+effector_like_exh_01,donor,P6,300,1,1
+effector_like_exh_01,study,GSE156728,900,1,1
+effector_like_exh_01,study,GSE179994,900,1,1
+effector_like_exh_01,study,GSE266919,900,1,1

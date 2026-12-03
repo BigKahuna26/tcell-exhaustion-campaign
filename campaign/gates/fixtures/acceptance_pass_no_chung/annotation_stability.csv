@@ -1,0 +1,4 @@
+candidate_id,annotation_variant,called,effect_size
+effector_like_exh_01,marker_score_baseline,1,0.66
+effector_like_exh_01,worker_a_revised,1,0.69
+effector_like_exh_01,leiden_res0.8,1,0.58

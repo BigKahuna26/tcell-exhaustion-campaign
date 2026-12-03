@@ -1,0 +1,9 @@
+name,value,rationale
+min_group_fraction,0.5,"a candidate reproduces in a group type if it is called in more than half of that type's groups; the same >50% rule the Chung-era scorer used for replication, kept so the two are comparable"
+min_tumour_types,3,"Januszyk spans many tumour types; three is the smallest number at which 'reproduces across tumour types' is not a statement about one or two cohorts"
+min_donors,5,"donors are the replication unit for a per-cell claim (AGENTS.md rule 2); five is the floor below which the fraction of donors is too coarse to interpret"
+min_studies,2,"cross-study reproducibility needs at least two studies by definition; a submission with one study must report study-level reproducibility as not assessed, which fails J2 rather than passing it silently"
+defining_gene_retain_fraction,0.5,"the effect must keep at least half its size, with the same sign, once the genes that defined the subset are removed; below that the candidate is a restatement of the subset definition"
+min_permutations,100,"the smallest permutation count at which an empirical p of 0.05 is resolvable (1/(100+1) = 0.0099)"
+min_annotation_variants,2,"a regulatory call that survives only the annotation it was discovered under is an artefact of that annotation; two independent annotations is the minimum evidence of stability"
+min_advancing_candidates,1,"Dec 7 target is ONE complete inspectable cycle, not breadth; a stage that produces no candidate surviving all five criteria has not produced a discovery"

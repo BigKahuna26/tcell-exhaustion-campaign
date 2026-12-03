@@ -23,63 +23,74 @@ scored zero, or forced down a path the brief allows it to avoid.
 | `campaign/exchange/*` | Contrast-agnostic. The split-versus-continuum machinery takes any two assignments of any population. |
 | `reference/baxter_epi_reference.csv` | A chromatin partner can be nominated and evaluated without any TEXterm/TRM contrast. |
 
-## Blocks — must be fixed before launch
+## Verified by running the acceptance test, not by inspection
 
-**B1. `benchmarks/score3.py` cannot express "not applicable".**
-`TEXTERM_STATES = {"tex_term", "tex"}` and criteria C1/C3 are defined on Chung's TEXterm and TRM
-lists. A submission with no such contrast scores **0**, not `NOT APPLICABLE`, and a zero is
-indistinguishable from a failed test. The brief requires NA.
-*Fix:* add an explicit `not_applicable` status, excluded from the composite rather than counted as
-zero, and have the gate treat NA criteria as absent.
+Two fixtures under `campaign/gates/fixtures/` encode Trenton's scenario and are run by the gate:
 
-**B2. `benchmarks/score3_januszyk.py` has no `not_applicable` concept either.**
-Verified absent from the source. Without it, a criterion that genuinely cannot be formed on a
-chosen comparison is scored rather than skipped.
-*Fix:* same mechanism, applied at the criterion level, with the reason recorded.
+| fixture | what it encodes | gate result |
+|---|---|---|
+| `acceptance_pass_no_chung` | replicated effector-like exhausted population; **no Chung-format tables, no TEXterm–TRM comparison**; partner plausible but weakly evidenced (`population_confidence=high`, `mechanism_confidence=low`) | **passed: true, 1 candidate advances, exit 0**; Chung diagnostic `not run: the submission has no Chung-format TF tables` |
+| `acceptance_fail_no_replication` | the identical case with **held-out recurrence broken** | **passed: false, 0 advance, exit 1**, naming the five criteria |
 
-**B3. `campaign/gates/stage3_gate.py` still imports the Chung scorer.**
-It imports both `score3` and `score3_januszyk`. Any gating read of `score3` reintroduces the
-TEXterm requirement through the back door.
-*Fix:* gate strictly on `score3_januszyk`; compute the Chung composite for the report only, with a
-test fixture proving a Chung-null submission still passes.
+So the answer to the brief's Q7 acceptance test is **yes**: the population advances, the Chung
+calibration is recorded as inapplicable rather than failed, and the partner is exported with its
+two confidences separate. The paired fail case shows that a genuinely inapplicable calibration and
+missing evidence for a required criterion produce **different outcomes** — the first is skipped,
+the second stops the submission.
 
-**B4. Three Stage 3 cards are written around the TEXterm/TRM axis.**
-- `s3-02_state_selective_tfs.md` — criteria C1, C2, C3, all Chung-contrast.
-- `s3-03_tf_networks.md` — framed as the "protective-versus-dysfunctional contrast", naming
-  TEXterm and TRM as the minimum contexts.
-- `s3-07_perturbseq_shortlist.md` — criterion C7, and the filename still says perturbseq.
-*Fix:* rewrite each to take the comparison as a parameter with a stated biological reason, and
-rename s3-07 away from Perturb-seq, which is not one of Trenton's assays.
+## Fixed in this PR
 
-**B5. `benchmarks/STAGE3_PREREG.md` is still organised around TEXterm-versus-TRM.**
-Sections 5 and 11 define C1/C3 on that contrast and section 10 treats a missing TEX/TRM pair as a
-reduced state set rather than as a normal choice of comparison.
-*Fix:* restate C1/C3 as the optional Chung calibration and promote the Januszyk-internal criteria
-to primary.
+**B1 / B2 — "not applicable" now exists.** `score3_januszyk.py` gained `NA`, `NA_ELIGIBLE`,
+`NA_FORBIDDEN` and `resolve_na()`. A criterion that cannot be formed is excluded from the
+advancement decision; a criterion in `NA_FORBIDDEN` (the five Januszyk-internal ones) **raises** if
+marked NA, so absent evidence can never be laundered into an exemption.
 
-**B6. Nothing tracks population confidence separately from mechanism confidence.**
-`hypotheses.csv` carries one evidence ranking.
-*Fix:* two required columns — population confidence and mechanism confidence — that cannot be
-collapsed into a single score.
+**B3 — withdrawn, my audit was wrong.** I reported that `stage3_gate.py` "still imports the Chung
+scorer" from a plain grep. It imports `score3` only *inside* `chung_diagnostic()`, which is
+documented non-gating, and the gating path uses `score3_januszyk` alone. The pass fixture confirms
+it: a submission with no Chung tables passes. No change was needed.
 
-**B7. CD4 is out of scope in the built pipeline.**
-The brief puts all T cells in scope. The built pipeline is CD8-only, by an explicit decision on
-2026-12-03 when Trenton said his in vitro models are CD8. The excluded compartment is measured:
-**274,897 CD4-lineage development cells** of 629,430 T-labelled, plus 6,505,793 atlas cells
-(50.6%) with no fine label and no staged expression.
-*Status:* a documented scope reduction, not a defect — but the brief and the pipeline disagree
-until CD4 is either staged or the brief says CD8-first explicitly. The ProjecTILs human CD4 TIL
-map cannot be used as a reference: it is built from Zheng 2021 and would leak into the Zheng
-validation split.
+**B6 — confidences separated.** `hypotheses.csv` now requires `population_confidence` and
+`mechanism_confidence` alongside `subset`, `direction`, both predicted readouts, `assay` and
+`falsifier`. `direction` is validated against `{KO, OE}` and may be empty where evidence supports
+no direction.
+
+**B11 (new, found while testing) — the thresholds file was missing from the repo.**
+`load_thresholds()` refuses to invent a bar, so the gate could not run at all.
+`benchmarks/stage3_thresholds.csv` is now committed, with a `rationale` column justifying each of
+the eight values.
+
+## Still open
+
+**B4 — three Stage 3 cards remain written around the TEXterm/TRM axis**
+(`s3-02_state_selective_tfs.md`, `s3-03_tf_networks.md` framed as "protective-versus-dysfunctional",
+`s3-07_perturbseq_shortlist.md` still named for an assay Trenton does not use). The gate no longer
+enforces that axis, so these are misleading instructions rather than hard blocks — but a worker
+follows the card.
+
+**B5 — `benchmarks/STAGE3_PREREG.md` still organises C1/C3 on that contrast** and treats a missing
+TEX/TRM pair as a "reduced state set" rather than a normal choice of comparison.
+
+**B7 — CD4 is reachable but not exercised.** The brief now requires a documented, split-aware CD4
+selection and `AGENTS.md` carries it; no CD4 run has been performed. 274,897 CD4-lineage
+development cells are reachable; the ProjecTILs human CD4 TIL map remains unusable as a reference
+(built from Zheng 2021, would leak into the Zheng validation split).
 
 ## Also found, unrelated to the acceptance test
 
 **B8. `AGENTS.md` documented the wrong split join key — fixed 2026-12-03.**
 It said join `januszyk_split_v1.csv` on `study`. The file has 206 rows over 190 studies; ten
-studies span several cancers and **four carry different splits per cancer** (GSE123813, GSE125449,
-GSE151530, GSE189903 are each `validation_study` for one cancer and `validation_cancer` for
-another). A study-only join duplicates rows and can **move a validation cell into development**.
-Now documented as `(study, cancer)` with a post-merge check.
+studies span several cancers and **four are split between the two validation categories**
+(GSE123813, GSE125449, GSE151530, GSE189903 are each `validation_study` for one cancer and
+`validation_cancer` for another). A study-only join duplicates rows (206 -> 270 on the split file)
+and makes the validation category ambiguous.
+
+**Correction to an earlier version of this entry:** it claimed a study-only join could move a
+validation cell into development. That is **not supported** — measured, **0 studies span
+development and validation**. The claim is withdrawn. The real defect is row duplication and an
+ambiguous validation category, which still corrupts per-split counts and held-out-cancer analyses.
+Now documented as `(study, cancer)` with a post-merge check on row count, unique cell ids and
+development/validation overlap.
 
 **B9. An all-cell k=15 kNN graph fragments** into 7,404 components with 111,168 cells in
 micro-clusters, 97.8% from GSE167036. The authors' sketch step suppresses this; a worker skipping

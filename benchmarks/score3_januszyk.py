@@ -59,9 +59,10 @@ REQUIRED_FILES = {
     "study_bias_control.csv": ["candidate_id", "effect_size_observed", "null_mean", "null_p95",
                                "n_permutations"],
     "annotation_stability.csv": ["candidate_id", "annotation_variant", "called", "effect_size"],
-    "hypotheses.csv": ["candidate_id", "regulator", "partner_or_pathway", "subset", "direction",
-                       "predicted_molecular_readout", "predicted_cell_state_readout", "assay",
-                       "falsifier"],
+    "hypotheses.csv": ["candidate_id", "regulator", "partner_or_pathway", "subset",
+                       "direction", "predicted_molecular_readout",
+                       "predicted_cell_state_readout", "assay", "falsifier",
+                       "population_confidence", "mechanism_confidence"],
 }
 NUMERIC = {
     "regulator_calls.csv": ["effect_size", "pvalue"],
@@ -77,6 +78,46 @@ NUMERIC = {
 class ScoringError(Exception):
     """Raised when the submission cannot be scored at all. Callers must fail closed."""
 
+
+# --- NOT APPLICABLE support -------------------------------------------------
+# A criterion that CANNOT BE FORMED on a chosen comparison is NOT APPLICABLE. It
+# is excluded from the advancement decision rather than scored zero, because a
+# zero is indistinguishable from a failed test. This is the distinction the
+# brief's acceptance test turns on:
+#   NOT APPLICABLE  -> the comparison legitimately has no such contrast; skip it.
+#   MISSING         -> a required criterion has no evidence; FAIL, never skip.
+# The two must never collapse into each other.
+NA = "NOT_APPLICABLE"
+
+# Criteria that may legitimately be NA, with the condition that makes them so.
+NA_ELIGIBLE = {
+    "chung_calibration": "no TEXterm-like and TRM-like pair in the chosen comparison",
+}
+# Criteria that may NEVER be NA: absent evidence is a failure, not an exemption.
+NA_FORBIDDEN = ("cross_study_recurrence", "separation_from_alternatives",
+                "no_single_driver", "study_bias_independence", "annotation_stability")
+
+
+def resolve_na(crit):
+    """Split a criterion dict into (counted, not_applicable, missing).
+
+    `crit` maps criterion name -> value, where the value may be the string NA.
+    Raises if a criterion in NA_FORBIDDEN is marked NA.
+    """
+    counted, na, missing = {}, {}, []
+    for k, v in crit.items():
+        if v == NA or (isinstance(v, dict) and v.get("status") == NA):
+            if k in NA_FORBIDDEN:
+                raise ValueError(
+                    f"criterion {k!r} was marked NOT_APPLICABLE, but absent evidence for it is a "
+                    f"FAILURE, not an exemption (brief Part 2, Stage 3). Supply the evidence or "
+                    f"fail the candidate.")
+            na[k] = NA_ELIGIBLE.get(k, "declared not applicable")
+        elif v is None:
+            missing.append(k)
+        else:
+            counted[k] = v
+    return counted, na, missing
 
 def load_thresholds(path):
     """Thresholds from a staged file. Raises if missing, empty, or non-numeric."""
