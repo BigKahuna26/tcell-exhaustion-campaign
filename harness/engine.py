@@ -410,6 +410,16 @@ class Campaign:
               # The brief travels with every packet: hit criteria, disqualifiers and controls are what the
               # supervisor will judge against (dry-run finding: workers had to grep the repo for them).
               "brief": (self.base / "brief.md").read_text() if (self.base / "brief.md").exists() else ""}
+        # Record which published claims this task was actually shown. When a later attempt
+        # supersedes one of them, `superseded_claims()` can name the reports that may cite the
+        # earlier version instead of leaving that to be reconstructed by hand.
+        live = [e["entry_id"] for e in self.knowledge()
+                if e.get("entry_id") and not e.get("superseded_by")]
+        if live:
+            seen = set(st.get("kb_seen") or []) | set(live)
+            if seen != set(st.get("kb_seen") or []):
+                st["kb_seen"] = sorted(seen)
+                write_json(self.tdir(tid) / "status.json", st)
         if t.get("parent_id"):  # follow-ups see where their parent's code and outputs are
             par, pst = t["parent_id"], self.status(t["parent_id"]) or {}
             pres = read_json(self.tdir(par) / ("result.r%d.json" % pst.get("revision", 0))) or {}
@@ -523,7 +533,8 @@ class Campaign:
             self._kb_add([{"claim": "REFUTED: " + (read_json(self.tdir(t["id"]) / ("result.r%d.json" % r))
                                                   or {}).get("summary", "")[:300],
                            "evidence": payload["summary"][:400], "status": "negative",
-                           "limitations": "refuted by statistical validation"}], t["id"], "validator REFUTED")
+                           "limitations": "refuted by statistical validation"}], t["id"],
+                         "validator REFUTED", revision=r)
             return "refuted"
         worker = read_json(self.tdir(t["id"]) / ("result.r%d.json" % r))
         return "awaiting_novelty" if self._needs(t, worker, "novelty") else "awaiting_curation"
@@ -538,7 +549,10 @@ class Campaign:
         n = read_json(self.tdir(t["id"]) / "novelty.json") or {}
         checks = "; ".join(x for x in ["validation %s" % v["decision"] if v else "",
                                        "novelty %s" % n["decision"] if n else ""] if x)
-        self._kb_add(payload["entries"], t["id"], checks)
+        rp = self.tdir(t["id"]) / ("result.r%d.json" % r)
+        rsha = (hashlib.sha256(open(rp, "rb").read()).hexdigest()
+                if os.path.exists(rp) else None)
+        self._kb_add(payload["entries"], t["id"], checks, revision=r, result_sha=rsha)
         write_json(self.tdir(t["id"]) / "curation.json", dict(payload, agent=agent))
         return "accepted"
 
@@ -546,12 +560,80 @@ class Campaign:
         write_json(self.tdir(t["id"]) / "edit.json", dict(payload, agent=agent))
         return "filed" if payload["decision"] == "FILE" else "held"
 
-    def _kb_add(self, entries, tid, checks=""):
+    @staticmethod
+    def _entry_id(tid, revision, claim, branch):
+        """Stable identity of one published claim: task + producing attempt + claim text."""
+        key = "%s|%s|r%s|%s" % (branch, tid, revision, (claim or "").strip())
+        return "kb-" + hashlib.sha256(key.encode()).hexdigest()[:16]
+
+    def _kb_add(self, entries, tid, checks="", revision=None, result_sha=None):
+        """Publish curated entries, EXACTLY ONCE per (task, attempt, claim).
+
+        Idempotence is not decoration here. `_after_curator` writes the knowledge base before
+        `submit` writes status.json, so a process that dies in that window leaves the task in
+        `in_curation` with its entries already published. The curator then resumes, retries the
+        submission it believes did not complete, and the same claim is published twice --
+        indistinguishable afterwards from two independent findings, and read as corroboration by
+        every later agent. Measured before this guard: one interrupted curation plus one resume
+        gave kb=2 for a single finding.
+
+        Each entry carries the attempt that produced it (`revision`) and the sha256 of that
+        attempt's result file, so an accepted attempt stays identifiable after the fact.
+
+        A LATER attempt does not overwrite an earlier one. Its entries are appended with their own
+        revision, and any earlier entry making the same claim on the same task is marked
+        `superseded_by` -- kept, not deleted, because reports that cited the earlier version must
+        remain traceable (see `superseded_claims`).
+        """
         with Lock(self.base / ".kb.lock"):
             kb = self.knowledge()
+            have = {e.get("entry_id") for e in kb}
+            added = []
             for e in entries:
-                kb.append(dict(e, provenance_task_id=tid, branch=self.branch, checks=checks, t=now()))
+                eid = self._entry_id(tid, revision, e.get("claim"), self.branch)
+                if eid in have:
+                    self.event("kb_duplicate_suppressed", task=tid, entry_id=eid,
+                               revision=revision)
+                    continue
+                rec = dict(e, entry_id=eid, provenance_task_id=tid, revision=revision,
+                           result_sha256=result_sha, branch=self.branch, checks=checks,
+                           superseded_by=None, t=now())
+                kb.append(rec)
+                have.add(eid)
+                added.append(rec)
+            # Mark earlier attempts' identical claims as superseded, keeping both.
+            for rec in added:
+                for old_e in kb:
+                    if (old_e is not rec and old_e.get("provenance_task_id") == tid
+                            and (old_e.get("claim") or "").strip() == (rec.get("claim") or "").strip()
+                            and old_e.get("revision") != rec.get("revision")
+                            and old_e.get("superseded_by") is None):
+                        old_e["superseded_by"] = rec["entry_id"]
+                        self.event("kb_superseded", task=tid, old=old_e.get("entry_id"),
+                                   new=rec["entry_id"])
             write_json(self.base / "knowledge.json", kb)
+            return added
+
+    def superseded_claims(self):
+        """Every published claim that a later attempt replaced, with who may have consumed it.
+
+        `consumed_by` lists tasks whose packet was issued while the superseded entry was live --
+        the reports that may cite the earlier version and need re-checking when a claim is
+        corrected.
+        """
+        out = []
+        for e in self.knowledge():
+            if not e.get("superseded_by"):
+                continue
+            consumers = []
+            for d in sorted(glob.glob(str(self.base / "tasks" / "*"))):
+                st = read_json(os.path.join(d, "status.json")) or {}
+                if e["entry_id"] in (st.get("kb_seen") or []):
+                    consumers.append(os.path.basename(d))
+            out.append({"entry_id": e["entry_id"], "claim": e.get("claim"),
+                        "task": e.get("provenance_task_id"), "revision": e.get("revision"),
+                        "superseded_by": e["superseded_by"], "consumed_by": consumers})
+        return out
 
     # ---------- follow-ups and triage ----------
     def _propose_followups(self, t, r):
@@ -663,7 +745,9 @@ class Campaign:
                 fkind = parent["kind"] if parent["kind"] != "report" else "analysis"
                 self._new_task({"id": new_id, "stage": to_stage or parent["stage"], "kind": fkind,
                                 "title": "follow-up of %s" % rec["parent_id"], "text": text,
-                                "flags": {k: v for k, v in parent["flags"].items() if k.startswith("requires_")}},
+                                "flags": dict({k: v for k, v in parent["flags"].items()
+                                                if k.startswith("requires_")},
+                                               gate_blocking=bool(payload.get("blocking")))},
                                source="followup", parent_id=rec["parent_id"], depth=rec["parent_depth"] + 1)
                 rec["released_task_id"] = new_id
                 rec["unprovenanced_referents"] = bad
@@ -681,7 +765,21 @@ class Campaign:
         states = {}
         for t in ts:
             states[t["_status"]["state"]] = states.get(t["_status"]["state"], 0) + 1
-        in_flight = [t["id"] for t in ts if t["_status"]["state"] not in TERMINAL]
+        # Only work that could INVALIDATE a downstream result holds a stage's gate. Seeded tasks
+        # always do. A released follow-up does only when triage marked it `blocking`; optional
+        # reproduction refinements are backlog -- still runnable, still recoverable, but they do
+        # not stall the stage. Without this, a queue of optional refinements keeps reproduction
+        # open while the discovery it exists to enable never starts; the campaign this rule comes
+        # from had 35 follow-ups queued behind a Stage 1 that had already passed.
+        def _holds_gate(t):
+            if t.get("source") != "followup":
+                return True
+            return bool((t.get("flags") or {}).get("gate_blocking"))
+
+        in_flight = [t["id"] for t in ts
+                     if t["_status"]["state"] not in TERMINAL and _holds_gate(t)]
+        backlog = [t["id"] for t in ts
+                   if t["_status"]["state"] not in TERMINAL and not _holds_gate(t)]
         pending_props = [read_json(p)["id"] for p in glob.glob(str(self.base / "proposals" / "*.json"))
                          if (read_json(p) or {}).get("decision") is None
                          and (read_json(p) or {}).get("parent_stage") == stage]
@@ -709,7 +807,11 @@ class Campaign:
             problems += plugin(self, stage, acc) or []
         ok = not problems
         rec = {"stage": stage, "t": now(), "passed": ok, "problems": problems, "states": states,
-               "accepted": [t["id"] for t in acc], "filed": [t["id"] for t in filed]}
+               "accepted": [t["id"] for t in acc], "filed": [t["id"] for t in filed],
+               # Backlog work is runnable and recoverable but does not hold the gate. Reported so
+               # it is visible rather than forgotten: a gate that passes with a backlog is a
+               # decision to move on, not an empty queue.
+               "backlog_not_blocking": backlog}
         with Lock(self.base / ".gates.lock"):
             gs = read_json(self.base / "gates.json")
             gs["results"].append(rec)

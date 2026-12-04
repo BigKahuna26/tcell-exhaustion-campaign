@@ -302,6 +302,69 @@ this atlas could settle it. Duplicate proposals are now consolidated into one re
 carrying the union of what they asked, with the others rejected by name, rather than the second
 and third being dropped and their additions lost.
 
+## Interrupt/resume, gate provenance and discovery capacity (2026-12-03)
+
+Prompted by a correction from the other campaign: the task previously described as falsely
+accepted was a **legitimate acceptance followed by a duplicate run after an interruption**. That
+is a different defect from a misparsed verdict, and we had it.
+
+**B24 — FIXED. An interrupted curation published the same finding twice.** `_after_curator` writes
+the knowledge base *before* `submit` writes `status.json`. A process dying in that window leaves
+the task `in_curation` with its entries already published; the curator resumes, retries the
+submission it believes did not complete, and the claim is published again. Measured before the
+fix: **kb=2 for one finding**, afterwards indistinguishable from two independent findings and read
+as corroboration by every later agent — exactly how a duplicate run turns into apparent
+replication. `_kb_add` is now idempotent per `(branch, task, attempt, claim)` via a stable
+`entry_id`, and a suppressed replay is logged as `kb_duplicate_suppressed` rather than passing
+silently. Ordinary double-curation was already blocked (a second curator cannot claim an accepted
+task); the crash window was not.
+
+Each entry now carries the **producing attempt** (`revision`) and the sha256 of that attempt's
+result file, so an accepted attempt stays identifiable after the fact. A later attempt **appends**
+and marks the earlier identical claim `superseded_by` — kept, never deleted. `superseded_claims()`
+lists each corrected claim with `consumed_by`: the tasks whose packet was issued while the old
+entry was live, i.e. the reports that may cite the superseded version. `packet()` records
+`kb_seen` per task to make that answerable rather than reconstructed by hand.
+
+Covered by `harness/test_verdict_integrity.py`, now 27 checks (was 18): interrupted-then-resumed
+curation publishes exactly once, three replays of one attempt publish one entry, a later attempt
+cannot overwrite, and the superseded entry keeps its own evidence and revision.
+
+**B25 — FIXED. Optional follow-ups could stall the stage they came from.** `gate()` blocked on
+*any* in-flight task of the stage, so a queue of optional reproduction refinements kept Stage 1
+open while the discovery they existed to enable never started — the other campaign's 35 queued
+follow-ups behind an already-passed Stage 1, with 111 of 160 slots allocated. Triage now marks a
+release `blocking: true` only for work that could **invalidate** a downstream result; everything
+else is backlog, still runnable and recoverable, reported in the gate record as
+`backlog_not_blocking` so it stays visible. `harness/test_gate_backlog.py` (7 checks) proves Stage
+1 passes and Stage 2 opens with an optional refinement still queued, while an invalidating
+follow-up does hold the gate. `docs/RUNBOOK.md` reserves 20 of the 60 follow-up releases for Stage
+3 and the final block of the day for one complete cycle.
+
+**B26 — ADDED. The gate did not record what it read.** `score3_januszyk.py` now emits a
+`provenance` block — every input file with its sha256, byte size and row count — plus the margin
+from every criterion to its frozen bar, and a `near_threshold` list. **No threshold moved.**
+Results on the real smoke-test submission are in `docs/GATE_PROVENANCE.md`:
+
+- The **card-compliant** submission (empty `direction`) now scores exit 0, 3/3 advancing. This is
+  the submission that raised `ScoringError` before B17, so that fix is validated on the real file
+  rather than only on fixtures.
+- `near_threshold` is empty; nothing sits within 25% of its bar.
+- **The submission declares no `split` column**, so the gate cannot confirm which split produced
+  it. The prose says development-only and the counts agree, but from the gate's side that is an
+  unverified assertion. Recorded, not asserted away.
+- J3 passes at retained fraction 1.005-1.009 and is now flagged `uninformative_if_per_gene`:
+  removing other genes cannot move a per-gene statistic, so a trivial 1.0 must not read as strong
+  evidence.
+- **Sensitivity:** J4 would need the effect to retain below **~20.4%** to fail. Measured retention
+  is 79-96% under depth and cell-cycle matching and dominant-study removal, so no confound the
+  submission tested flips the decision either way. **But the worker's first pass at those same
+  controls returned 0.08-0.25 — below the flip point.** Those numbers came from defect B19
+  (`pseudobulk` renormalising against the gene list passed to it). Had they stood, J4 would have
+  failed and the candidate would have been rejected: a false negative from an infrastructure bug,
+  reported as an honest biological negative. The margin analysis cannot catch that; only fixing
+  the normalisation did.
+
 ## Still open
 
 Nothing blocking. B4, B5, B7 closed and B17-B23 resolved on 2026-12-03; see above.

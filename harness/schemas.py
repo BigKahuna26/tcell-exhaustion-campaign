@@ -168,7 +168,14 @@ TRIAGE_SCHEMA = {
                    "reason": {"type": "string"},
                    "refined_task": {"type": ["string", "null"]},
                    # optional: release into a LATER stage's queue (deferred; does not hold the parent's gate)
-                   "release_to_stage": {"type": ["integer", "null"]}},
+                   "release_to_stage": {"type": ["integer", "null"]},
+                   # Does this follow-up HOLD its stage's gate? True only for work that could
+                   # INVALIDATE a downstream result (split error, lineage selection, leakage, a
+                   # label that does not mean what downstream work assumed). Optional reproduction
+                   # refinements are backlog: runnable, recoverable, and they must not stall the
+                   # stage -- that is how a campaign spends its day on reproduction and never
+                   # reaches discovery. Defaults to false; see harness/roles/triage.md.
+                   "blocking": {"type": ["boolean", "null"]}},
 }
 
 CURATOR_SCHEMA = {

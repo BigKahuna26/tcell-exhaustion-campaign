@@ -160,6 +160,64 @@ def case_acceptance_corrected_to_revision(tmp):
               "re-review" in str(e), str(e)[:70])
 
 
+
+def case_interrupt_between_publish_and_status(tmp):
+    """A legitimate acceptance, interrupted mid-curation, then resumed.
+
+    `_after_curator` publishes to the knowledge base before `submit` writes status.json. A process
+    that dies in that window leaves the task `in_curation` with its entries already published; the
+    curator resumes and retries the submission it believes did not complete. Measured before the
+    guard: kb=2 for ONE finding, afterwards indistinguishable from two independent findings and
+    read as corroboration by every later agent.
+    """
+    c = _fresh(tmp, "interrupt")
+    c.submit("t1", "supervisor", "s1", _sv("t1", "ACCEPT"))
+    c.claim_next("curator", "cur")
+    entries = [{"claim": "X reproduces", "evidence": "t.csv", "status": "established",
+                "limitations": "none"}]
+    c._kb_add(entries, "t1", "", revision=c.status("t1")["revision"])   # the pre-crash publish
+    check("5 interrupted curation published once", len(c.knowledge()) == 1, len(c.knowledge()))
+    res = c.submit("t1", "curator", "cur", {"task_id": "t1", "entries": entries})   # resume
+    check("5 resume completes the task", res["state"] == "accepted", res)
+    check("5 the finding enters the knowledge base EXACTLY ONCE",
+          len(c.knowledge()) == 1, "kb=%d" % len(c.knowledge()))
+    e = c.knowledge()[0]
+    check("5 the accepted attempt stays identifiable",
+          e.get("revision") == 0 and bool(e.get("entry_id")),
+          "revision=%s entry_id=%s" % (e.get("revision"), e.get("entry_id")))
+
+
+def case_later_attempt_cannot_overwrite(tmp):
+    """A corrected claim supersedes; it does not overwrite, and the old one stays traceable."""
+    c = _fresh(tmp, "supersede")
+    c.submit("t1", "supervisor", "s1", _sv("t1", "ACCEPT"))
+    c.claim_next("curator", "cur")
+    c.submit("t1", "curator", "cur", {"task_id": "t1", "entries": [
+        {"claim": "X reproduces", "evidence": "t.csv", "status": "established",
+         "limitations": "none"}]})
+    first = c.knowledge()[0]["entry_id"]
+    c._kb_add([{"claim": "X reproduces", "evidence": "t2.csv", "status": "established",
+                "limitations": "corrected denominator"}], "t1", "", revision=1)
+    kb = c.knowledge()
+    check("6 a later attempt appends, it does not overwrite", len(kb) == 2, len(kb))
+    old = [e for e in kb if e["entry_id"] == first][0]
+    check("6 the earlier claim is marked superseded, not deleted",
+          old.get("superseded_by") is not None, old.get("superseded_by"))
+    check("6 the earlier claim keeps its source",
+          old.get("evidence") == "t.csv" and old.get("revision") == 0, old)
+    sup = c.superseded_claims()
+    check("6 superseded_claims reports the correction and who consumed it",
+          len(sup) == 1 and "consumed_by" in sup[0], sup)
+
+
+def case_replay_of_the_same_attempt_is_suppressed(tmp):
+    c = _fresh(tmp, "replay")
+    e = [{"claim": "Y holds", "evidence": "t.csv", "status": "established", "limitations": "none"}]
+    for _ in range(3):
+        c._kb_add(e, "t1", "", revision=0)
+    check("7 three replays of one attempt publish one entry",
+          len(c.knowledge()) == 1, "kb=%d" % len(c.knowledge()))
+
 if __name__ == "__main__":
     tmp = tempfile.mkdtemp(prefix="verdict_")
     try:
@@ -167,6 +225,9 @@ if __name__ == "__main__":
         case_clean_revision(tmp)
         case_malformed_verdict(tmp)
         case_acceptance_corrected_to_revision(tmp)
+        case_interrupt_between_publish_and_status(tmp)
+        case_later_attempt_cannot_overwrite(tmp)
+        case_replay_of_the_same_attempt_is_suppressed(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     bad = [n for n, ok, _ in RESULTS if not ok]

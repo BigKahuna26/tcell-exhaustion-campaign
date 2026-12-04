@@ -39,6 +39,7 @@ Usage:
 """
 import argparse
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -126,6 +127,53 @@ def resolve_na(crit):
         else:
             counted[k] = v
     return counted, na, missing
+
+
+def _margin(observed, bar, higher_is_better=True):
+    """Distance from a criterion's observed value to its frozen bar.
+
+    Reported, never acted on: the bar does not move. `near` flags a decision that a plausible
+    confound could flip, which is the difference between "this passed" and "this passed by enough
+    that the sensitivity analyses cannot overturn it".
+    """
+    if observed is None or bar is None:
+        return None
+    obs, b = float(observed), float(bar)
+    margin = obs - b if higher_is_better else b - obs
+    scale = abs(b) if b else 1.0
+    return {"observed": round(obs, 4), "threshold": round(b, 4),
+            "margin": round(margin, 4),
+            "margin_relative_to_threshold": round(margin / scale, 4),
+            "near": bool(margin >= 0 and margin <= 0.25 * scale)}
+
+
+def submission_provenance(submission_dir, tables):
+    """What the gate actually read: every input file, its sha256, and the declared split.
+
+    A verdict is only as traceable as its inputs. Recording the files and their hashes alongside
+    the result means a later disagreement can be settled by re-reading the same bytes rather than
+    by re-running and hoping the inputs were the same.
+    """
+    prov = {"submission_dir": os.path.abspath(submission_dir), "files": {}}
+    for name in sorted(REQUIRED_FILES):
+        fp = os.path.join(submission_dir, name)
+        if os.path.exists(fp):
+            with open(fp, "rb") as fh:
+                prov["files"][name] = {"sha256": hashlib.sha256(fh.read()).hexdigest(),
+                                       "bytes": os.path.getsize(fp),
+                                       "n_rows": len(tables.get(name, []))}
+        else:
+            prov["files"][name] = {"sha256": None, "bytes": None, "n_rows": None}
+    splits = sorted({str(r.get("split") or "").strip()
+                     for rows in tables.values() for r in rows
+                     if str(r.get("split") or "").strip()})
+    prov["split_declared_in_submission"] = splits or None
+    prov["split_note"] = (
+        "Stage 3 develops on split == 'development' only; the split is attached by joining "
+        "januszyk_split_v1.csv on (study, cancer), never on study alone. If no split column is "
+        "declared here, the scorer cannot confirm which split the submission used - it is the "
+        "submission's responsibility to state it.")
+    return prov
 
 def load_thresholds(path):
     """Thresholds from a staged file. Raises if missing, empty, or non-numeric."""
@@ -264,6 +312,8 @@ def score(submission_dir, thresholds_path):
             return {"n_unique_groups": n, "n_rows": len(rows),
                     "fraction_of_groups_reproducing": round(frac, 4),
                     "min_groups_required": min_groups,
+                    "margin_n_groups": _margin(n, min_groups),
+                    "margin_fraction": _margin(frac, th["min_group_fraction"]),
                     "pass": bool(n >= min_groups and frac >= th["min_group_fraction"])}
 
         crit["J1_cross_tumour_type"] = group_stat("tumour_type", int(th["min_tumour_types"]))
@@ -283,6 +333,9 @@ def score(submission_dir, thresholds_path):
                 "retained_fraction": round(abs(wo) / abs(full), 4) if full else None,
                 "same_sign": bool(full * wo > 0),
                 "n_defining_genes_removed": _f(dg[0], "n_defining_genes_removed"),
+                "margin_retained": _margin(abs(wo) / abs(full) if full else None,
+                                           th["defining_gene_retain_fraction"]),
+                "uninformative_if_per_gene": bool(full and abs(abs(wo) / abs(full) - 1.0) < 0.05),
                 "pass": bool(keeps and full * wo > 0)}
 
         sb = [r for r in tables["study_bias_control.csv"] if r["candidate_id"] == cid]
@@ -293,6 +346,7 @@ def score(submission_dir, thresholds_path):
             crit["J4_study_bias_control"] = {
                 "effect_size_observed": obs, "null_p95": p95, "null_mean": _f(sb[0], "null_mean"),
                 "n_permutations": nperm,
+                "margin_over_null_p95": _margin(abs(obs), abs(p95)),
                 "pass": bool(abs(obs) > abs(p95) and nperm >= th["min_permutations"])}
 
         st = [r for r in tables["annotation_stability.csv"] if r["candidate_id"] == cid]
@@ -300,6 +354,7 @@ def score(submission_dir, thresholds_path):
         crit["J5_annotation_stability"] = {
             "n_annotation_variants": len(st), "n_variants_calling_it": len(called),
             "variants": sorted({r["annotation_variant"] for r in st}),
+            "margin_variants": _margin(len(called), th["min_annotation_variants"]),
             "pass": bool(len(called) >= th["min_annotation_variants"])}
 
         # --- Independent-evidence census (REPORTED, not a pass/fail gate) ---------------
@@ -350,6 +405,13 @@ def score(submission_dir, thresholds_path):
             "advancing_candidates": advancing,
             "advancing_without_a_testable_hypothesis": missing_hyp,
             "per_candidate": per, "passed": passed,
+            # What the gate actually read. A verdict is only as traceable as its inputs.
+            "provenance": submission_provenance(submission_dir, tables),
+            "near_threshold": sorted(
+                cid for cid, v in per.items()
+                for crit in v["criteria"].values()
+                for m in (crit.values() if isinstance(crit, dict) else [])
+                if isinstance(m, dict) and m.get("near")),
             "decision_basis": "cross-tumour-type, cross-donor and cross-study reproducibility, "
                               "survival of dropping the defining genes, survival of the study-bias "
                               "control, and stability when the annotation changes"}

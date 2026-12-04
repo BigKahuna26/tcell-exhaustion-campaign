@@ -69,6 +69,14 @@ development and validation, or a label that does not mean what downstream work a
 this class: everything built on them inherits the defect, so deferring them to a later stage defers
 a correction into results that already used the bad input.
 
+**Say which it is on the release.** `blocking: true` means this follow-up HOLDS its stage's gate;
+omit it or set false and the task is backlog -- released, runnable, recoverable, and it does not
+stall the stage. Only the invalidating class above gets `blocking: true`. Get this wrong in the
+permissive direction and reproduction never closes; the campaign this rule comes from had 35
+follow-ups queued behind a Stage 1 that had already passed, and 111 of 160 task slots allocated,
+so the discovery they existed to enable never began. A gate that passes with a backlog is a
+decision to move on, not an empty queue, and the backlog is reported in the gate record.
+
 Everything else about reproduction is **optional refinement**: a closer match to a published
 number, a prettier integration, an extra seed. Those are RELEASED with `release_to_stage` into the
 backlog. They are recoverable, they do not hold a gate, and a campaign that lets them hold one will

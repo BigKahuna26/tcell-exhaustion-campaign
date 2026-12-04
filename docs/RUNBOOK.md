@@ -15,6 +15,28 @@ schedule. Everything below is a command or a decision with a time attached.
 | evening before | laptop charged; data folder (`$TCELL_DATA`, about 17 GB) on the internal disk with >= 50 GB free; PDFs in `$TCELL_DATA/literature/` | packed |
 
 ## 1. Compatibility checks (must pass before relying on /swarm)
+## Reserve for discovery — the capacity rule
+
+The failure to avoid is spending the day on reproduction. The campaign this rule comes from had
+Stage 1 already passed with 35 follow-ups still queued and 111 of 160 task slots allocated; the
+regulatory work those follow-ups existed to support never started.
+
+- **27 seeded tasks, `max_followups = 60` per branch.** Treat **20 of that 60 as reserved for
+  Stage 3.** If Stages 1 and 2 have consumed 40 releases, triage stops releasing into them and
+  defers with `release_to_stage`, whatever the proposal's merit.
+- **Start Stage 2 and Stage 3 work as soon as their prerequisites pass**, not when the queue is
+  empty. A stage gate is held only by seeded tasks and by follow-ups triage marked
+  `blocking: true` (work that could *invalidate* a downstream result). Optional refinements are
+  backlog and appear in the gate record under `backlog_not_blocking` — visible, still runnable,
+  not stalling anything.
+- **Reserve the last block of the day for one complete cycle.** The Dec 7 target is ONE inspectable
+  worker -> supervisor -> revision -> export cycle ending in a regulatory hypothesis, not breadth.
+  `min_advancing_candidates = 1` encodes that. If at 14:15 no Stage 3 candidate has cleared, stop
+  releasing follow-ups entirely and drive the single most advanced comparison through to
+  `hypotheses.csv`.
+- A half-finished cycle exports nothing. Two finished reproduction follow-ups and no hypothesis is
+  a worse day than one hypothesis and a visible backlog.
+
 ## Antigravity — confirmed setup (2026-12-03)
 
 Access is provisioned and the **Science plugin bundle is enabled** (Customizations → Science →
