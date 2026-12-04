@@ -365,6 +365,39 @@ Results on the real smoke-test submission are in `docs/GATE_PROVENANCE.md`:
   reported as an honest biological negative. The margin analysis cannot catch that; only fixing
   the normalisation did.
 
+## Per-contrast coverage and the post-stage scheduler (2026-12-04)
+
+**B27 — MEASURED, and it changes how a result must be reported.** Checked whether the data support
+the comparisons before any score is interpreted (`docs/CONTRAST_COVERAGE.md`,
+`benchmarks/contrast_coverage.py`, development split only; validation and sealed labels untouched;
+eligibility rules frozen in the script before the numbers existed). An effector-like exhausted
+candidate separates from **conventional cytotoxic effectors** at a median paired effect of **5.93**
+with **100%** of 101 paired samples agreeing in sign, but from **terminally exhausted** cells at
+only **0.42**, with **85%** agreeing across 140 paired samples — **~14× smaller**. Neither contrast
+is coverage-limited (39 and 49 studies, 18 and 20 cancers, both far above the frozen bars), so the
+unresolved claim is "distinct from terminal exhaustion", and it is unresolved on **effect**, not on
+coverage: more cells cannot fix it. A pooled score would have been dominated by the easy contrast
+and reported a confidently separated population. Card `s3-03` now requires both contrasts reported
+separately with the weak one as prominent as the strong one.
+
+Stated honestly: both separations are **partly definitional**, since the populations were cut on
+quantiles of the modules used as separation axes. That is what J3 exists to catch, and it makes the
+comparison *between* the two contrasts the informative part — even with circularity in its favour,
+the terminal contrast returns 0.42.
+
+**B28 — FIXED. Deferred backlog outranked newly-opened discovery work.** `claim_next` sorted by
+`(stage, depth, created_at)`, so a Stage 1 backlog task was handed out **before** Stage 2 work the
+moment Stage 2 opened — the optional refinements a campaign deliberately set aside being served
+ahead of the discovery their deferral was meant to protect. Sort key now puts non-backlog work
+first. Backlog remains fully available, just offered after current-stage work.
+
+Also verified on the post-stage scheduler, now in `harness/test_gate_backlog.py` (15 checks): after
+Stage 1 passes with an optional follow-up still pending, Stage 2 work is claimable; the deferred
+follow-up stays `queued` and claimable (`claim_next` skips later stages, never earlier ones, so it
+is not orphaned); a proposal arriving after closure does **not** re-close the stage (`open_stage`
+only advances); and a supervisor can still commission a conclusion-changing follow-up afterwards,
+which blocks its own stage without reopening Stage 1 for Stage 2 work.
+
 ## Still open
 
 Nothing blocking. B4, B5, B7 closed and B17-B23 resolved on 2026-12-03; see above.

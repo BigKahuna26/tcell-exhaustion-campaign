@@ -289,7 +289,18 @@ class Campaign:
         if self.live_claims(role) >= cfg["concurrency"][role]:
             return {"wait": "concurrency cap for %s reached (%d live)" % (role, cfg["concurrency"][role])}
         ostage = self.open_stage()
-        cands = sorted(self.all_tasks(), key=lambda t: (t["stage"], t["followup_depth"], t["created_at"]))
+        # Ordering: non-backlog work first, then by stage, depth and age. Without the first key a
+        # deferred Stage 1 backlog task outranks newly-opened Stage 2 work purely because its
+        # stage number is smaller, so the optional refinements a campaign deliberately set aside
+        # are handed out BEFORE the discovery their deferral was meant to protect. Backlog stays
+        # fully available -- it is simply offered after current-stage work, which is what
+        # "recoverable backlog" has to mean when agents are scarce.
+        def _backlog(t):
+            return (t.get("source") == "followup"
+                    and not (t.get("flags") or {}).get("gate_blocking"))
+
+        cands = sorted(self.all_tasks(),
+                       key=lambda t: (_backlog(t), t["stage"], t["followup_depth"], t["created_at"]))
         for t in cands:
             if t["stage"] > ostage:
                 continue

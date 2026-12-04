@@ -1,0 +1,93 @@
+{
+ "n_cd8_development": 354533,
+ "n_gamma_delta_excluded": 8689,
+ "module_definitions": {
+  "cyt": [
+   "GZMB",
+   "PRF1",
+   "GNLY",
+   "NKG7",
+   "KLRD1",
+   "FGFBP2",
+   "GZMH",
+   "KLRG1",
+   "FCGR3A",
+   "CST7"
+  ],
+  "exh": [
+   "PDCD1",
+   "HAVCR2",
+   "LAG3",
+   "TIGIT",
+   "CTLA4",
+   "ENTPD1",
+   "LAYN",
+   "CXCL13",
+   "TNFRSF9",
+   "CD38",
+   "BTLA",
+   "CD160"
+  ],
+  "term": [
+   "ENTPD1",
+   "LAYN",
+   "HAVCR2",
+   "TOX",
+   "CXCL13",
+   "TIGIT"
+  ],
+  "prog": [
+   "TCF7",
+   "IL7R",
+   "SELL",
+   "CCR7",
+   "LEF1"
+  ]
+ },
+ "gamma_delta_rule": "TRDC>=2 & TRGC1+TRGC2>=1",
+ "eligibility_frozen_before_validation": true,
+ "validation_touched": false,
+ "populations": {
+  "tex_eff": 27668,
+  "te_conv": 31666,
+  "tex_term": 16300
+ },
+ "contrasts": {
+  "tex_eff_vs_te_conv": {
+   "arm_a": "tex_eff",
+   "arm_b": "te_conv",
+   "n_cells_a": 27668,
+   "n_cells_b": 31666,
+   "n_samples_any": 1212,
+   "n_samples_paired_both_arms_ge20": 101,
+   "n_studies_paired": 39,
+   "n_cancers_paired": 18,
+   "n_donors": "UNAVAILABLE - no donor column in Januszyk obs; sample is the finest unit",
+   "paired_effect_median": 5.926461733133831,
+   "paired_effect_iqr": [
+    5.5228690594681416,
+    6.657518308934936
+   ],
+   "frac_paired_samples_same_sign": 1.0,
+   "separation_axis": "exhaustion module"
+  },
+  "tex_eff_vs_tex_term": {
+   "arm_a": "tex_eff",
+   "arm_b": "tex_term",
+   "n_cells_a": 27668,
+   "n_cells_b": 16300,
+   "n_samples_any": 958,
+   "n_samples_paired_both_arms_ge20": 140,
+   "n_studies_paired": 49,
+   "n_cancers_paired": 20,
+   "n_donors": "UNAVAILABLE - no donor column in Januszyk obs; sample is the finest unit",
+   "paired_effect_median": 0.4233696513641349,
+   "paired_effect_iqr": [
+    0.181623084651014,
+    0.6308839579338699
+   ],
+   "frac_paired_samples_same_sign": 0.85,
+   "separation_axis": "terminal module"
+  }
+ }
+}

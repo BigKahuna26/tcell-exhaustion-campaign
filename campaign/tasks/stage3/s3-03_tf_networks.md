@@ -121,6 +121,42 @@ direction **only where the evidence supports one**. State names follow
 `campaign/state_vocabulary.csv` needs a marker-level definition in `analyst_supplied` or submit
 refuses the payload.
 
+## Report each contrast separately — never pool them
+
+A candidate compared against more than one alternative has **more than one result**, and they do
+not average. Before interpreting any score, report per contrast: cells per arm, **samples with
+enough cells in both arms** (the paired replication unit), studies, cancers, and identifiable
+donors — marking donors UNAVAILABLE here, because Januszyk `obs` has no donor column and `sample`
+is the finest unit.
+
+**This is measured on our own data, not hypothetical** (`docs/CONTRAST_COVERAGE.md`). For an
+effector-like exhausted candidate on the development split:
+
+| | vs conventional cytotoxic effectors | vs terminally exhausted |
+|---|---|---|
+| paired samples (≥20 cells both arms) | 101 | 140 |
+| studies / cancers | 39 / 18 | 49 / 20 |
+| paired effect, median | **5.93** | **0.42** |
+| paired samples agreeing in sign | **100%** | **85%** |
+
+The effect against terminal exhaustion is **~14× smaller** and inconsistent in 15% of samples. A
+pooled score is dominated by the easy contrast and would report a confidently separated population
+while the question that matters — *is this distinct from terminal exhaustion, or a slice of it?* —
+stayed unanswered. **Report the weak contrast as prominently as the strong one.**
+
+If a contrast has too little independent coverage to decide, **name the claim that remains
+unresolved** rather than reporting the pooled number. And distinguish a claim that fails on
+coverage from one that fails on effect: more cells fix the first and cannot fix the second.
+
+**Match the replication standard to the claim.** Pan-cancer breadth does not transfer to a
+cancer-specific claim: 20 cancers across 140 paired samples averages ~7 samples per cancer, so
+within one cancer the paired count can fall below the 5-sample floor.
+
+**Freeze the eligibility rules before you look at validation performance** — population
+definitions, cut-points, the γδ rule and any cell floor — and say in `analyst_supplied` that you
+did. Development data and the permitted split metadata are for planning; sealed labels stay
+sealed.
+
 ## Report coverage before interpreting any absence
 
 **An absence is not a finding until you have shown the method could have found it.** Before you
